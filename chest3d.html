@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rương bảo vật cổ 3D</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+      touch-action: none;
+    }
+  </style>
+  <script src="tien-ich/thu-vien/three.min.js"></script>
+  <script src="tien-ich/thu-vien/OrbitControls.js"></script>
+</head>
+<body>
+  <script>
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, .1, 100);
+    camera.position.set(0, 4.3, 8.3);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = .82;
+    renderer.domElement.tabIndex = 0;
+    document.body.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xffefd7, .45));
+
+    const keyLight = new THREE.DirectionalLight(0xffe3b2, 1.15);
+    keyLight.position.set(-4, 8, 7);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xffc77c, .42);
+    fillLight.position.set(5, 3, -5);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.PointLight(0xffd88a, 6, 18);
+    rimLight.position.set(0, 4.5, 3.5);
+    scene.add(rimLight);
+
+    const wood = new THREE.MeshStandardMaterial({ color: 0x68271d, roughness: .5, metalness: .06 });
+    const woodLight = new THREE.MeshStandardMaterial({ color: 0x8a3829, roughness: .44, metalness: .04 });
+    const woodDark = new THREE.MeshStandardMaterial({ color: 0x351610, roughness: .6 });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xd8b56c, roughness: .3, metalness: .72 });
+    const goldDark = new THREE.MeshStandardMaterial({ color: 0x79501f, roughness: .38, metalness: .66 });
+    const velvet = new THREE.MeshStandardMaterial({ color: 0xbda77f, roughness: .94 });
+    const pageMaterial = new THREE.MeshStandardMaterial({ color: 0xd1bf99, roughness: .9 });
+
+    function addBox(parent, size, position, material, castShadow = true) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
+      mesh.position.set(...position);
+      mesh.castShadow = castShadow;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    }
+
+    function addCylinder(parent, radiusTop, radiusBottom, height, position, material, rotation = [0, 0, 0]) {
+      const mesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(radiusTop, radiusBottom, height, 20),
+        material
+      );
+      mesh.position.set(...position);
+      mesh.rotation.set(...rotation);
+      mesh.castShadow = true;
+      parent.add(mesh);
+      return mesh;
+    }
+
+    const bookSpreadImage = new Image();
+    bookSpreadImage.addEventListener("error", () => {
+      console.error("Không thể tải ảnh trang sách: anh/sach.png");
+    });
+    bookSpreadImage.src = "anh/sach.png";
+
+    function createBookPageTexture(region) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1024;
+      canvas.height = 1408;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#dfcda9";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.encoding = THREE.sRGBEncoding;
+      texture.minFilter = THREE.LinearMipmapLinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      texture.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+
+      function drawPageCrop() {
+        const x = Math.round(region.x * bookSpreadImage.naturalWidth);
+        const y = Math.round(region.y * bookSpreadImage.naturalHeight);
+        const cropWidth = Math.round(region.width * bookSpreadImage.naturalWidth);
+        const cropHeight = Math.round(region.height * bookSpreadImage.naturalHeight);
+        ctx.drawImage(bookSpreadImage, x, y, cropWidth, cropHeight, 0, 0, canvas.width, canvas.height);
+        texture.needsUpdate = true;
+      }
+
+      if (bookSpreadImage.complete && bookSpreadImage.naturalWidth) {
+        drawPageCrop();
+      } else {
+        bookSpreadImage.addEventListener("load", drawPageCrop, { once: true });
+      }
+      return texture;
+    }
+
+    const ruongImage = new Image();
+    ruongImage.addEventListener("error", () => {
+      console.error("Không thể tải ảnh các mặt rương: anh/ruong.png");
+    });
+    ruongImage.src = "anh/ruong.png";
+
+    function createRuongTexture(region, width, height) {
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#64241b";
+      ctx.fillRect(0, 0, width, height);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.encoding = THREE.sRGBEncoding;
+      texture.anisotropy = 8;
+
+      function drawImageCrop() {
+        const x = Math.round(region.x * ruongImage.naturalWidth);
+        const y = Math.round(region.y * ruongImage.naturalHeight);
+        const cropWidth = Math.round(region.width * ruongImage.naturalWidth);
+        const cropHeight = Math.round(region.height * ruongImage.naturalHeight);
+        ctx.drawImage(ruongImage, x, y, cropWidth, cropHeight, 0, 0, width, height);
+        texture.needsUpdate = true;
+      }
+
+      if (ruongImage.complete && ruongImage.naturalWidth) {
+        drawImageCrop();
+      } else {
+        ruongImage.addEventListener("load", drawImageCrop, { once: true });
+      }
+      return texture;
+    }
+
+    const ruongFaceRegions = {
+      front: { x: .062, y: .276, width: .269, height: .111 },
+      top: { x: .374, y: .178, width: .254, height: .273 },
+      back: { x: .672, y: .267, width: .264, height: .12 },
+      left: { x: .161, y: .675, width: .229, height: .139 },
+      right: { x: .622, y: .675, width: .23, height: .139 }
+    };
+    const bookPageRegions = {
+      left: { x: .11, y: .153, width: .384, height: .684 },
+      right: { x: .505, y: .153, width: .391, height: .684 }
+    };
+
+    const napImage = new Image();
+    napImage.addEventListener("error", () => {
+      console.error("Không thể tải ảnh mặt trong nắp rương: anh/nap.png");
+    });
+    napImage.src = "anh/nap.png";
+
+    function createNapTexture() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1536;
+      canvas.height = 704;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#c8ae7e";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.encoding = THREE.sRGBEncoding;
+      texture.minFilter = THREE.LinearMipmapLinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      texture.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+
+      function drawLidCrop() {
+        const x = Math.round(.126 * napImage.naturalWidth);
+        const y = Math.round(.214 * napImage.naturalHeight);
+        const cropWidth = Math.round(.748 * napImage.naturalWidth);
+        const cropHeight = Math.round(.6 * napImage.naturalHeight);
+        ctx.drawImage(napImage, x, y, cropWidth, cropHeight, 0, 0, canvas.width, canvas.height);
+        texture.needsUpdate = true;
+      }
+
+      if (napImage.complete && napImage.naturalWidth) {
+        drawLidCrop();
+      } else {
+        napImage.addEventListener("load", drawLidCrop, { once: true });
+      }
+      return texture;
+    }
+
+    function addTexturedPlane(parent, width, height, position, rotation, texture, preserveImageColors = false) {
+      const material = preserveImageColors
+        ? new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide, toneMapped: false })
+        : new THREE.MeshStandardMaterial({
+          map: texture,
+          roughness: .62,
+          metalness: .16,
+          side: THREE.DoubleSide
+        });
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
+      plane.position.set(...position);
+      plane.rotation.set(...rotation);
+      plane.receiveShadow = true;
+      parent.add(plane);
+      return plane;
+    }
+
+    const chestRoot = new THREE.Group();
+    scene.add(chestRoot);
+
+    const bodyGroup = new THREE.Group();
+    chestRoot.add(bodyGroup);
+
+    addBox(bodyGroup, [3.82, .16, 2.58], [0, .015, 0], woodDark);
+    addBox(bodyGroup, [3.72, .1, 2.48], [0, .13, 0], woodLight);
+    addBox(bodyGroup, [3.72, .035, .07], [0, .045, 1.3], goldDark);
+    addBox(bodyGroup, [3.66, .025, .06], [0, .145, 1.25], gold);
+    addBox(bodyGroup, [3.55, .28, 2.35], [0, .24, 0], woodDark);
+    addBox(bodyGroup, [3.48, 1.2, .2], [0, .97, 1.08], wood);
+    addBox(bodyGroup, [3.48, 1.2, .2], [0, .97, -1.08], woodDark);
+    addBox(bodyGroup, [.2, 1.2, 2.05], [1.64, .97, 0], woodLight);
+    addBox(bodyGroup, [.2, 1.2, 2.05], [-1.64, .97, 0], wood);
+    addBox(bodyGroup, [3.12, .035, 1.88], [0, .4, 0], velvet, false);
+
+    addBox(bodyGroup, [3.34, 1.02, .055], [0, .96, 1.195], woodLight);
+    addTexturedPlane(bodyGroup, 3.28, 1, [0, .96, 1.227], [0, 0, 0], createRuongTexture(ruongFaceRegions.front, 1536, 468));
+    addTexturedPlane(bodyGroup, 3.28, 1, [0, .96, -1.195], [0, Math.PI, 0], createRuongTexture(ruongFaceRegions.back, 1536, 468));
+    addTexturedPlane(bodyGroup, 2.02, 1, [1.746, .97, 0], [0, Math.PI / 2, 0], createRuongTexture(ruongFaceRegions.right, 1200, 600));
+    addTexturedPlane(bodyGroup, 2.02, 1, [-1.746, .97, 0], [0, -Math.PI / 2, 0], createRuongTexture(ruongFaceRegions.left, 1200, 600));
+    addBox(bodyGroup, [3.34, .075, .075], [0, .43, 1.235], goldDark);
+    addBox(bodyGroup, [3.34, .075, .075], [0, 1.43, 1.235], goldDark);
+    addBox(bodyGroup, [.08, 1.02, .08], [-1.54, .96, 1.235], goldDark);
+    addBox(bodyGroup, [.08, 1.02, .08], [1.54, .96, 1.235], goldDark);
+
+    addBox(bodyGroup, [3.1, .1, .07], [0, 1.48, .96], velvet, false);
+    addBox(bodyGroup, [3.1, .1, .07], [0, 1.48, -.96], velvet, false);
+    addBox(bodyGroup, [.1, .1, 1.8], [1.54, 1.48, 0], velvet, false);
+    addBox(bodyGroup, [.1, .1, 1.8], [-1.54, 1.48, 0], velvet, false);
+
+    [-1.43, 1.43].forEach(x => {
+      [-.88, .88].forEach(z => {
+        addBox(bodyGroup, [.38, .2, .38], [x, .08, z], woodDark);
+        const stud = new THREE.Mesh(new THREE.SphereGeometry(.055, 12, 12), gold);
+        stud.position.set(x, .12, z + (z > 0 ? .2 : -.2));
+        bodyGroup.add(stud);
+      });
+    });
+
+    const lidGroup = new THREE.Group();
+    lidGroup.position.set(0, 1.55, -1.08);
+    chestRoot.add(lidGroup);
+
+    addBox(lidGroup, [3.62, .43, 2.28], [0, .03, 1.08], wood);
+    addBox(lidGroup, [3.42, .07, 2.08], [0, .285, 1.08], woodLight);
+    addBox(lidGroup, [3.32, .035, 2.0], [0, -.205, 1.08], velvet, false);
+    addTexturedPlane(lidGroup, 3.36, 2.02, [0, .322, 1.08], [-Math.PI / 2, 0, 0], createRuongTexture(ruongFaceRegions.top, 1200, 720));
+    addTexturedPlane(lidGroup, 3.12, 1.43, [0, -.225, 1.08], [Math.PI / 2, 0, 0], createNapTexture(), true);
+    addBox(lidGroup, [3.48, .07, .08], [0, .235, 2.15], goldDark);
+    addBox(lidGroup, [3.48, .07, .08], [0, .235, .01], goldDark);
+    addBox(lidGroup, [.07, .08, 2.05], [-1.66, .235, 1.08], goldDark);
+    addBox(lidGroup, [.07, .08, 2.05], [1.66, .235, 1.08], goldDark);
+
+    [-1.15, 1.15].forEach(x => {
+      addCylinder(lidGroup, .085, .085, .42, [x, -.02, .02], goldDark, [0, 0, Math.PI / 2]);
+    });
+
+    const lockHaspGroup = new THREE.Group();
+    lockHaspGroup.position.set(0, 1.16, 1.28);
+    chestRoot.add(lockHaspGroup);
+    addBox(lockHaspGroup, [.42, .5, .08], [0, 0, 0], gold);
+    addBox(lockHaspGroup, [.17, .24, .04], [0, .015, .062], goldDark);
+    const lockLoop = new THREE.Mesh(
+      new THREE.TorusGeometry(.105, .027, 10, 24),
+      gold
+    );
+    lockLoop.position.set(0, -.18, .04);
+    lockHaspGroup.add(lockLoop);
+    const lockPin = new THREE.Group();
+    lockPin.position.set(0, -.25, .055);
+    lockHaspGroup.add(lockPin);
+    addCylinder(lockPin, .07, .07, .16, [0, 0, 0], goldDark, [Math.PI / 2, 0, 0]);
+
+    const bookGroup = new THREE.Group();
+    bookGroup.position.set(0, .88, .02);
+    chestRoot.add(bookGroup);
+    addBox(bookGroup, [2.38, .16, 1.7], [0, 0, 0], woodDark);
+    addBox(bookGroup, [2.25, .08, 1.58], [0, .105, 0], pageMaterial);
+
+    const leftPage = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.08, 1.49),
+      new THREE.MeshBasicMaterial({
+        map: createBookPageTexture(bookPageRegions.left),
+        side: THREE.DoubleSide,
+        toneMapped: false
+      })
+    );
+    leftPage.rotation.x = -Math.PI / 2;
+    leftPage.position.set(-.55, .15, 0);
+    leftPage.castShadow = false;
+    bookGroup.add(leftPage);
+
+    const rightPage = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.08, 1.49),
+      new THREE.MeshBasicMaterial({
+        map: createBookPageTexture(bookPageRegions.right),
+        side: THREE.DoubleSide,
+        toneMapped: false
+      })
+    );
+    rightPage.rotation.x = -Math.PI / 2;
+    rightPage.position.set(.55, .151, 0);
+    rightPage.castShadow = false;
+    bookGroup.add(rightPage);
+
+    addBox(bookGroup, [.055, .1, 1.58], [0, .14, 0], goldDark);
+
+    const shadow = new THREE.Mesh(
+      new THREE.CircleGeometry(2.35, 48),
+      new THREE.MeshBasicMaterial({ color: 0x100806, transparent: true, opacity: .24 })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = .015;
+    scene.add(shadow);
+
+    let animationStartTime = null;
+    let isPlaying = false;
+    let userInteracting = false;
+    let bookReady = false;
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = .06;
+    controls.enablePan = false;
+    controls.minDistance = 5;
+    controls.maxDistance = 12;
+    controls.target.set(0, 1.15, 0);
+    controls.addEventListener("start", () => { userInteracting = true; });
+    controls.addEventListener("end", () => { userInteracting = false; });
+
+    const desiredCamera = new THREE.Vector3();
+    const desiredTarget = new THREE.Vector3();
+    const easeOutCubic = value => 1 - Math.pow(1 - value, 3);
+    const easeInOutCubic = value => value < .5
+      ? 4 * value * value * value
+      : 1 - Math.pow(-2 * value + 2, 3) / 2;
+
+    function resetChestAnimation() {
+      animationStartTime = null;
+      bookReady = false;
+      isPlaying = true;
+      userInteracting = false;
+      chestRoot.scale.setScalar(.01);
+      chestRoot.position.set(0, .85, 0);
+      chestRoot.rotation.set(0, -.55, 0);
+      lidGroup.rotation.set(0, 0, 0);
+      lockHaspGroup.rotation.set(0, 0, 0);
+      lockPin.position.set(0, -.25, .055);
+      bookGroup.position.set(0, .88, .02);
+      bookGroup.rotation.set(0, 0, 0);
+      bookGroup.scale.setScalar(1);
+      camera.position.set(0, 4.3, 8.3);
+      controls.target.set(0, 1.15, 0);
+      controls.update();
+    }
+
+    let animationFrame;
+    function animate(timestamp) {
+      if (!isPlaying) return;
+      animationFrame = requestAnimationFrame(animate);
+
+      if (isPlaying) {
+        if (animationStartTime === null) animationStartTime = timestamp;
+        const elapsed = (timestamp - animationStartTime) / 1000;
+        const phase1Duration = 5;
+        const phase2Start = phase1Duration;
+        const phase2Duration = 3.2;
+        const phase3Start = phase2Start + phase2Duration;
+
+        if (elapsed <= phase1Duration) {
+          const appearT = Math.min(elapsed / 1.3, 1);
+          const appearEase = easeOutCubic(appearT);
+          chestRoot.scale.setScalar(.01 + .99 * appearEase);
+          chestRoot.position.y = (1 - appearEase) * .85;
+          const rotationT = easeInOutCubic(Math.min(elapsed / phase1Duration, 1));
+          chestRoot.rotation.y = -.55 + rotationT * (Math.PI * 2 + .55);
+          desiredCamera.set(0, 4.3, 8.3);
+          desiredTarget.set(0, 1.15, 0);
+        } else if (elapsed <= phase3Start) {
+          chestRoot.scale.setScalar(1);
+          chestRoot.position.y = 0;
+          chestRoot.rotation.y = 0;
+
+          const phase2T = Math.min((elapsed - phase2Start) / phase2Duration, 1);
+          const lockT = easeOutCubic(Math.min(phase2T / .25, 1));
+          lockPin.position.x = lockT * .14;
+          lockHaspGroup.rotation.x = -lockT * .42;
+
+          const lidRaw = Math.max(0, (phase2T - .15) / .85);
+          lidGroup.rotation.x = -easeInOutCubic(Math.min(lidRaw, 1)) * (Math.PI * .545);
+          desiredCamera.set(
+            0,
+            THREE.MathUtils.lerp(4.3, 5.2, easeInOutCubic(phase2T)),
+            THREE.MathUtils.lerp(8.3, 6.7, easeInOutCubic(phase2T))
+          );
+          desiredTarget.set(0, THREE.MathUtils.lerp(1.15, 1.55, phase2T), 0);
+        } else {
+          chestRoot.scale.setScalar(1);
+          chestRoot.position.y = 0;
+          chestRoot.rotation.y = 0;
+          lidGroup.rotation.x = -(Math.PI * .545);
+          lockPin.position.x = .14;
+          lockHaspGroup.rotation.x = -.42;
+
+          const bookT = Math.min((elapsed - phase3Start) / .8, 1);
+          if (bookT >= 1 && !bookReady) {
+            bookReady = true;
+            // Sách đã mở xong: vào thẳng trang đọc, không cần bấm thêm
+            window.parent.postMessage({ type: "open-reader" }, "*");
+          }
+          const bookEase = easeInOutCubic(bookT);
+          const liftArc = Math.sin(bookEase * Math.PI) * .55;
+          bookGroup.position.set(
+            0,
+            THREE.MathUtils.lerp(.88, 2.5, bookEase) + liftArc,
+            THREE.MathUtils.lerp(.02, 2.2, bookEase)
+          );
+          bookGroup.rotation.x = THREE.MathUtils.lerp(0, 1.02, bookEase);
+          bookGroup.scale.setScalar(THREE.MathUtils.lerp(1, 1.18, bookEase));
+          desiredCamera.set(0, 5.2, 6.7);
+          desiredTarget.set(
+            0,
+            THREE.MathUtils.lerp(1.55, 2.45, bookEase),
+            THREE.MathUtils.lerp(0, 1.85, bookEase)
+          );
+        }
+
+        if (!userInteracting) {
+          camera.position.lerp(desiredCamera, .055);
+          controls.target.lerp(desiredTarget, .055);
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener("message", event => {
+      if (event.source !== window.parent) return;
+      if (event.data?.type === "start-chest-animation") {
+        resetChestAnimation();
+        cancelAnimationFrame(animationFrame);
+        animationFrame = requestAnimationFrame(animate);
+      } else if (event.data?.type === "stop-chest-animation") {
+        isPlaying = false;
+        cancelAnimationFrame(animationFrame);
+      }
+    });
+
+    let pointerDownPosition = null;
+    const clickRaycaster = new THREE.Raycaster();
+    const clickPointer = new THREE.Vector2();
+
+    renderer.domElement.addEventListener("pointerdown", event => {
+      pointerDownPosition = { x: event.clientX, y: event.clientY };
+      renderer.domElement.focus();
+    });
+
+    renderer.domElement.addEventListener("pointerup", event => {
+      if (!pointerDownPosition) return;
+      const moved = Math.hypot(
+        event.clientX - pointerDownPosition.x,
+        event.clientY - pointerDownPosition.y
+      );
+      pointerDownPosition = null;
+      if (moved > 8) return;
+
+      const bounds = renderer.domElement.getBoundingClientRect();
+      clickPointer.set(
+        ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
+        -((event.clientY - bounds.top) / bounds.height) * 2 + 1
+      );
+      clickRaycaster.setFromCamera(clickPointer, camera);
+      if (bookReady && clickRaycaster.intersectObject(bookGroup, true).length) {
+        window.parent.postMessage({ type: "open-reader" }, "*");
+        return;
+      }
+      if (!clickRaycaster.intersectObject(chestRoot, true).length) {
+        window.parent.postMessage({ type: "close-chest-sequence" }, "*");
+      }
+    });
+
+    renderer.domElement.addEventListener("pointercancel", () => {
+      pointerDownPosition = null;
+    });
+
+    window.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        window.parent.postMessage({ type: "close-chest-sequence" }, "*");
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    window.parent.postMessage({ type: "chest-frame-ready" }, "*");
+  </script>
+</body>
+</html>

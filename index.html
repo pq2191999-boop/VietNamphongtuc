@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#8d2015">
+  <link rel="stylesheet" href="anh/font/doc-sach.css">
+  <title>Việt Nam Phong Tục — Phan Kế Bính</title>
+  <style>
+    :root {
+      --serif: "Noto Serif", "Times New Roman", Times, serif;
+      --sans: "Noto Sans", Arial, Helvetica, sans-serif;
+      color-scheme: light;
+      --ivory: #fff3cf;
+      --paper: #fff8df;
+      --gold: #ffb324;
+      --teal: #005f73;
+      --leaf: #477a58;
+      --deep-gold: #9c6128;
+      --red: #a51f17;
+      --dark-red: #641b15;
+      --ink: #592a1e;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      overflow-x: auto;
+      background: #8e2018;
+      color: var(--ink);
+      font-family: var(--serif);
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .page {
+      overflow: hidden;
+      min-width: 1280px;
+      background:
+        radial-gradient(ellipse at 50% 50%, rgba(255, 202, 102, .16), transparent 58%),
+        #8e2018;
+    }
+
+    .temple {
+      position: relative;
+      min-height: 580px;
+      padding: 66px max(5vw, 22px) 25px;
+      isolation: isolate;
+      background: #8e0e0e url("anh/san-khau.webp") center top / cover no-repeat;
+    }
+
+    .topbar {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      width: min(1120px, 100%);
+      min-height: 66px;
+      margin: 0 auto;
+      padding: 10px 24px;
+      border: 3px double #c49a54;
+      border-radius: 4px;
+      background: linear-gradient(110deg, #fff4d5, #fff9e8 50%, #f4e3b9);
+      box-shadow: 0 5px 15px rgba(63, 23, 12, .32);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: max-content;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border: 1px solid var(--deep-gold);
+      color: var(--red);
+      font-size: 9px;
+      font-weight: bold;
+      line-height: 1.05;
+      text-align: center;
+    }
+
+    .brand-name {
+      display: block;
+      color: var(--dark-red);
+      font-size: 13px;
+      font-weight: bold;
+      letter-spacing: .04em;
+    }
+
+    .brand-subtitle {
+      display: block;
+      margin-top: 3px;
+      color: #745443;
+      font-size: 9px;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      font-family: var(--sans);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .nav a {
+      padding: 8px 0;
+      transition: color .2s ease;
+    }
+
+    .nav a:hover, .nav a.active {
+      color: #9a271d;
+      box-shadow: 0 2px #a8432d;
+    }
+
+    .reader {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: max-content;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font-family: var(--serif);
+      font-size: 10px;
+      text-align: right;
+      cursor: pointer;
+    }
+
+    .reader strong { display: block; font-size: 11px; }
+    .reader:focus-visible { outline: 2px solid #9c6128; outline-offset: 4px; }
+
+    .reader-avatar {
+      display: grid;
+      width: 30px;
+      height: 30px;
+      place-items: center;
+      border: 2px solid #d6b46f;
+      border-radius: 50%;
+      background: #f0dfb8;
+      font-size: 15px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(270px, .92fr) minmax(390px, 1.08fr);
+      align-items: center;
+      gap: 70px;
+      width: min(960px, 100%);
+      min-height: 420px;
+      margin: 0 auto;
+      padding: 36px 20px 25px;
+    }
+
+    .book-viewer {
+      display: block;
+      grid-column: 1;
+      width: 100%;
+      height: 350px;
+      transform: translateX(-96px);
+      border: 0;
+      background: transparent;
+    }
+
+    .info-frame {
+      position: relative;
+      grid-column: 2;
+      isolation: isolate;
+      aspect-ratio: 1.23;
+      background: url("anh/gioithieu.png") center / 100% 100% no-repeat;
+    }
+
+    .info-frame::before, .info-frame::after { content: none; }
+
+    .info-heading {
+      position: absolute;
+      z-index: 2;
+      top: 16%;
+      left: 13%;
+      display: flex;
+      width: 74%;
+      height: 19%;
+      flex-direction: column;
+      justify-content: center;
+      margin: 0;
+      padding: 6px 10px;
+      border: 3px ridge #bd8038;
+      border-radius: 24px 24px 8px 8px;
+      background: linear-gradient(#fff0c1, #f8dfa5);
+      text-align: center;
+      box-shadow: 0 3px 7px rgba(72, 30, 13, .2);
+    }
+
+    .info-heading h1 {
+      margin: 0;
+      color: #98261d;
+      font-size: 24px;
+      line-height: 1.1;
+    }
+
+    .info-heading p {
+      margin: 5px 0 0;
+      font-family: var(--sans);
+      font-size: 11px;
+    }
+
+    .info-content {
+      position: absolute;
+      z-index: 1;
+      top: 36%;
+      left: 13%;
+      width: 74%;
+      height: 60%;
+      overflow: auto;
+      padding: 7px 12px;
+      background: #fff5dc;
+      box-shadow: inset 0 0 12px rgba(173, 130, 65, .16);
+    }
+
+    .eyebrow {
+      margin: 0 0 7px;
+      color: #8d291e;
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    .description {
+      margin: 0;
+      font-family: var(--sans);
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    .author {
+      display: grid;
+      grid-template-columns: 76px 1fr;
+      align-items: center;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .author-portrait {
+      width: 70px;
+      height: 70px;
+      border: 4px double #b8873e;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: center 24%;
+      filter: sepia(.25);
+    }
+
+    .author h2 {
+      margin: 0 0 5px;
+      color: #7a291d;
+      font-family: var(--sans);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .author p {
+      max-width: 300px;
+      margin: 0;
+      font-family: var(--sans);
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .chapters {
+      position: relative;
+      padding: 22px 22px 44px;
+      border-top: 8px ridge #d49c43;
+      background:
+        radial-gradient(ellipse at 50% 0, rgba(255, 105, 46, .42), transparent 58%),
+        linear-gradient(120deg, #8e0e0e, #b61913 54%, #8e0e0e);
+      color: var(--ivory);
+    }
+
+    .chapter-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      width: min(960px, 100%);
+      margin: 0 auto;
+    }
+
+    .chapter-card {
+      position: relative;
+      display: flex;
+      min-height: 94px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 12px;
+      border: 2px solid #ffb324;
+      border-top: 5px solid var(--chapter-accent, #005f73);
+      border-radius: 9px;
+      background: #fff3d8;
+      box-shadow: 0 5px 12px rgba(68, 13, 11, .3);
+      color: #6d2c20;
+      text-align: center;
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+    .chapter-card:nth-child(2) { --chapter-accent: var(--leaf); }
+    .chapter-card:nth-child(3) { --chapter-accent: #8e0e0e; }
+
+    .chapter-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 9px 16px rgba(68, 13, 11, .38);
+    }
+
+    .chapter-number {
+      margin-bottom: 4px;
+      font-size: 11px;
+      font-weight: bold;
+    }
+
+    .chapter-title {
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+
+    .chapter-count {
+      margin-top: 7px;
+      padding: 3px 9px;
+      border: 1px solid rgba(133, 80, 36, .18);
+      border-radius: 20px;
+      background: #f9e4ac;
+      color: #79513a;
+      font-family: var(--sans);
+      font-size: 10px;
+    }
+
+    .cta-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 22px auto 0;
+    }
+
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 25px;
+      border: 3px ridge #e4b858;
+      border-radius: 4px;
+      background: var(--teal);
+      box-shadow: 0 4px 0 rgba(79, 14, 10, .45);
+      color: #ffe8ad;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 800;
+      text-align: center;
+      transition: background .2s ease, transform .2s ease;
+    }
+
+    .cta:hover {
+      transform: translateY(-2px);
+      background: #087c8c;
+    }
+
+    .footer {
+      padding: 0 20px 16px;
+      color: #f4d9a8;
+      font-family: var(--sans);
+      font-size: 11px;
+      text-align: center;
+    }
+
+    body.chest-locked, body.login-open { overflow: hidden; }
+
+    .chest-modal {
+      position: fixed;
+      z-index: 1000;
+      inset: 0;
+      display: none;
+      place-items: center;
+      background: #d9c7a6;
+    }
+
+    .chest-modal.is-visible { display: grid; }
+
+    .chest-viewer {
+      display: block;
+      width: min(1120px, 96vw);
+      height: min(820px, 94vh);
+      border: 0;
+      outline: none;
+      background: transparent;
+    }
+
+    .publisher-modal {
+      display: none;
+      overflow: hidden;
+      background: #d9c7a6;
+    }
+
+    .publisher-modal.is-visible { display: block; }
+
+    .publisher-modal .chest-viewer {
+      width: 100%;
+      height: 100%;
+    }
+
+    .publisher-actions {
+      position: absolute;
+      z-index: 1;
+      top: max(16px, env(safe-area-inset-top));
+      right: max(16px, env(safe-area-inset-right));
+      display: flex;
+      gap: 8px;
+    }
+
+    .publisher-actions button {
+      min-height: 42px;
+      padding: 9px 14px;
+      border: 1px solid #8e6e3d;
+      border-radius: 6px;
+      background: #fff8e8;
+      color: #54251b;
+      font: 700 14px var(--sans);
+      cursor: pointer;
+    }
+
+    .publisher-actions button:hover { background: #f0dfb8; }
+
+    .login-modal {
+      position: fixed;
+      z-index: 1201;
+      inset: 0;
+      display: none;
+      place-items: center;
+      padding: 24px;
+      background: rgba(37, 17, 12, .72);
+    }
+
+    .login-modal.is-visible { display: grid; }
+
+    .login-card {
+      position: relative;
+      width: min(100%, 420px);
+      padding: 30px;
+      border: 3px double #c49a54;
+      border-radius: 10px;
+      background: var(--paper);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, .35);
+    }
+
+    .login-card h2 {
+      margin: 0 32px 8px 0;
+      color: var(--dark-red);
+      font-size: 22px;
+    }
+
+    .login-note, .login-feedback {
+      font-family: var(--sans);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .login-note {
+      margin: 0 0 18px;
+      color: #745443;
+    }
+
+    .login-form label {
+      display: block;
+      margin: 12px 0 5px;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .login-form input {
+      width: 100%;
+      min-height: 42px;
+      padding: 9px 11px;
+      border: 1px solid #b89a68;
+      border-radius: 5px;
+      background: #fffdf6;
+      color: var(--ink);
+      font: 14px var(--sans);
+    }
+
+    .login-form input:focus-visible {
+      outline: 2px solid #9c6128;
+      outline-offset: 2px;
+    }
+
+    .login-submit {
+      width: 100%;
+      min-height: 42px;
+      margin-top: 18px;
+      border: 1px solid #641b15;
+      border-radius: 5px;
+      background: var(--red);
+      color: #fff3cf;
+      font: 700 14px var(--sans);
+      cursor: pointer;
+    }
+
+    .login-submit:hover { background: var(--dark-red); }
+
+    .login-close {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      width: 34px;
+      height: 34px;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--dark-red);
+      font: 24px/1 var(--sans);
+      cursor: pointer;
+    }
+
+    .login-close:hover { background: #f0dfb8; }
+
+    .login-feedback {
+      min-height: 1.5em;
+      margin: 12px 0 0;
+      color: var(--dark-red);
+    }
+
+    @media (max-width: 680px) {
+      .chest-viewer { width: 100vw; height: 94vh; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: .01ms !important; }
+    }
+    .reader-layer {
+      display: grid;
+      z-index: 1100;
+      visibility: hidden;
+      pointer-events: none;
+      background: #321c13;
+    }
+    .reader-layer.is-visible { visibility: visible; pointer-events: auto; }
+    .reader-status { position: absolute; bottom: 1rem; left: 50%; transform: translateX(-50%); padding: .5rem 1rem; border-radius: .5rem; color: #fff3cf; background: #321c13; font: 14px var(--sans); }
+    .reader-viewer {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      outline: none;
+      background: transparent;
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="temple" id="trang-chu">
+      <header class="topbar">
+        <a class="brand" href="#trang-chu" aria-label="Việt Nam Phong Tục - Trang chủ">
+          <span class="brand-mark">VIỆT<br>PHONG<br>TỤC</span>
+          <span>
+            <span class="brand-name">VIỆT NAM PHONG TỤC</span>
+            <span class="brand-subtitle">Sách Biên Tập Đa Phương Tiện · Phan Kế Bính</span>
+          </span>
+        </a>
+        <nav class="nav" aria-label="Điều hướng chính">
+          <a class="active" href="#trang-chu">Trang Chủ</a>
+          <a href="#gioi-thieu">Giới Thiệu Sách</a>
+          <a href="#tac-gia">Về Tác Giả</a>
+          <a href="#nha-xuat-ban">Về Nhà Xuất Bản</a>
+          <a href="#trang-trach-nhiem">Trang Trách Nhiệm</a>
+        </nav>
+        <button class="reader" id="login-trigger" type="button" aria-haspopup="dialog" aria-controls="login-modal" aria-expanded="false">
+          <span>Độc giả<strong id="reader-name">Đăng nhập</strong></span>
+          <span class="reader-avatar" aria-hidden="true">♙</span>
+        </button>
+      </header>
+
+      <div class="hero">
+        <iframe class="book-viewer" src="book3d.html" title="Sách Việt Nam Phong Tục 3D tương tác"></iframe>
+        <article class="info-frame" id="gioi-thieu">
+          <div class="info-heading">
+            <h1>VIỆT NAM PHONG TỤC</h1>
+          </div>
+          <div class="info-content">
+            <p class="eyebrow">Giới thiệu tác phẩm</p>
+            <p class="description">
+              Công trình khảo cứu phong tục tập quán kinh điển của học giả Phan Kế Bính,
+              khởi đăng trên Đông Dương Tạp Chí (1915). Ghi chép tỉ mỉ nếp sống từ gia đình,
+              hương thôn đến xã hội xưa, nay được số hóa sống động với tư liệu âm thanh,
+              hình ảnh và hiện vật 3D.
+            </p>
+            <div class="author" id="tac-gia">
+              <img class="author-portrait" src="anh/tacgia.jpg" alt="Chân dung Phan Kế Bính">
+              <div>
+                <h2>VỀ TÁC GIẢ · PHAN KẾ BÍNH<br>(1875 – 1921)</h2>
+                <p>Nhà báo, dịch giả, học giả lỗi lạc đầu thế kỷ XX, người mở đường cho lối khảo cứu phong tục văn hóa Việt Nam.</p>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="chapters" id="chuong-sach" aria-label="Các phần trong sách">
+      <div class="chapter-grid">
+        <a class="chapter-card" href="flipbook.html#t1" data-reader-start="t1">
+          <span class="chapter-number">PHẦN I:</span>
+          <span class="chapter-title">PHONG TỤC TRONG GIA ĐÌNH</span>
+          <span class="chapter-count">▣ &nbsp;17 chương</span>
+        </a>
+        <a class="chapter-card" href="flipbook.html#t2" data-reader-start="t2">
+          <span class="chapter-number">PHẦN II:</span>
+          <span class="chapter-title">PHONG TỤC TRONG HƯƠNG THÔN</span>
+          <span class="chapter-count">▣ &nbsp;34 chương</span>
+        </a>
+        <a class="chapter-card" href="flipbook.html#t3" data-reader-start="t3">
+          <span class="chapter-number">PHẦN III:</span>
+          <span class="chapter-title">PHONG TỤC NGOÀI XÃ HỘI</span>
+          <span class="chapter-count">▣ &nbsp;47 chương</span>
+        </a>
+      </div>
+      <div class="cta-wrap" id="doc-sach">
+        <a class="cta" href="#gioi-thieu">✧ &nbsp; BƯỚC VÀO TÀNG THƯ ĐỌC SÁCH (FLIPBOOK 3D) &nbsp; →</a>
+      </div>
+    </section>
+    <footer class="footer">Gìn giữ và lan tỏa nét đẹp văn hóa Việt Nam</footer>
+  </main>
+
+  <div class="chest-modal" id="chest-modal" role="dialog" aria-modal="true" aria-label="Rương bảo vật cổ 3D" aria-hidden="true">
+    <iframe class="chest-viewer" src="chest3d.html" title="Rương bảo vật cổ 3D"></iframe>
+    <p class="reader-status" role="status" hidden>Đang mở sách…</p>
+  </div>
+
+  <div class="chest-modal publisher-modal" id="publisher-modal" role="dialog" aria-modal="true" aria-label="Chiếu thư Lời Nhà Xuất Bản" aria-hidden="true">
+    <iframe class="chest-viewer" src="about:blank" data-src="nhaxuatban3d.html" title="Chiếu thư Lời Nhà Xuất Bản 3D"></iframe>
+    <div class="publisher-actions">
+      <button class="publisher-close" type="button">Thoát</button>
+    </div>
+  </div>
+
+  <div class="login-modal" id="login-modal" role="dialog" aria-modal="true" aria-labelledby="login-title" aria-hidden="true">
+    <section class="login-card">
+      <button class="login-close" type="button" aria-label="Đóng đăng nhập">×</button>
+      <h2 id="login-title">Đăng nhập độc giả</h2>
+      <p class="login-note">Tên được lưu trên trình duyệt này để hiển thị lần sau. Tính năng chưa xác thực tài khoản.</p>
+      <form class="login-form" id="login-form" autocomplete="off">
+        <label for="login-name">Tên người dùng</label>
+        <input id="login-name" type="text" maxlength="40" autocomplete="nickname" required>
+        <button class="login-submit" type="submit">Lưu tên người dùng</button>
+      </form>
+      <p class="login-feedback" id="login-feedback" role="status" aria-live="polite"></p>
+    </section>
+  </div>
+
+  <script>
+    const chestModal = document.getElementById("chest-modal");
+    const chestViewer = chestModal.querySelector(".chest-viewer");
+    const bookViewer = document.querySelector(".book-viewer");
+    const publisherModal = document.getElementById("publisher-modal");
+    const publisherViewer = publisherModal.querySelector(".chest-viewer");
+    const publisherLink = document.querySelector('.nav a[href="#nha-xuat-ban"]');
+    const loginTrigger = document.getElementById("login-trigger");
+    const readerName = document.getElementById("reader-name");
+    const loginModal = document.getElementById("login-modal");
+    const loginForm = document.getElementById("login-form");
+    const loginName = document.getElementById("login-name");
+    const loginFeedback = document.getElementById("login-feedback");
+    const readerNameStorageKey = "vietnam-phong-tuc-reader-name";
+    try {
+      const savedReaderName = localStorage.getItem(readerNameStorageKey)?.trim();
+      if (savedReaderName) readerName.textContent = savedReaderName;
+    } catch (error) {
+      console.error("Không thể đọc tên độc giả đã lưu trong trình duyệt.", error);
+    }
+    const publisherPages = {
+      "#gioi-thieu": {
+        title: "GIỚI THIỆU TÁC PHẨM",
+        paragraphs: [
+          "VIỆT NAM PHONG TỤC",
+          "Bức tranh toàn cảnh về nếp sống, nghi lễ và tinh thần người Việt xưa trong một diện mạo súc tích, dễ tiếp cận. Được đăng tải lần đầu trên Đông Dương Tạp Chí giai đoạn 1913-1914, Việt Nam phong tục là tác phẩm khảo cứu kinh điển ghi chép lại toàn diện đời sống văn hóa truyền thống của dân tộc Việt Nam từ bao đời nay.",
+          "Điểm đặc biệt của ấn bản này nhằm giúp độc giả hiện đại dễ dàng tiếp cận kho tàng tri thức quý giá này trong quỹ thời gian hạn hẹp, bản tinh gọn được biên tập theo hướng lược bỏ các đoạn diễn giải nghi thức rườm rà, trùng lặp. Tuy nhiên, cuốn sách vẫn bảo toàn trọn vẹn cấu trúc 3 thiên lớn, hệ thống luận điểm sắc sảo cùng văn phong mộc mạc, cổ kính nguyên bản của học giả Phan Kế Bính.",
+          "CẤU TRÚC NỘI DUNG GỒM 3 THIÊN LỚN",
+          "Thiên thứ nhất: Phong tục trong gia tộc (17 chương): Khắc họa nề nếp gia phong từ việc cưới xin, tang ma, thờ cúng tổ tiên đến đạo lý đối nhân xử thế trong gia đình người Việt.",
+          "Thiên thứ nhì: Phong tục hương đảng (34 chương): Tái hiện sinh động thiết chế làng xã, đình đám, hội hè, hương ước và tinh thần gắn kết cộng đồng.",
+          "Thiên thứ ba: Phong tục xã hội (47 chương): Mở ra bức tranh rộng lớn về tín ngưỡng, nghề nghiệp, học hành, thi cử và sinh hoạt tinh thần của cả quốc gia.",
+          "Cho đến nay, không chỉ dừng lại ở việc ghi chép tư liệu lịch sử, tác phẩm còn mang đậm tư tưởng duy tân của tác giả đầu thế kỷ XX. Xuyên suốt cuốn sách là tinh thần biện chứng rõ nét: giúp người đọc nhận diện đâu là giá trị “quốc túy” tốt đẹp cần trân trọng bảo tồn, và đâu là những hủ tục lạc hậu cần bài trừ để phù hợp với đời sống đương đại.",
+          "“Muốn biết rõ phong tục nước nhà, xét xem hay dở thế nào để giữ lấy điều hay mà bỏ điều dở đi, ấy là cái nghĩa vụ của người trong nước.”"
+        ],
+        boldParagraphIndexes: [0, 3],
+        signature: "- Phan Kế Bính"
+      },
+      "#tac-gia": {
+        title: "GIỚI THIỆU TÁC GIẢ",
+        paragraphs: [
+          "HỌC GIẢ PHAN KẾ BÍNH (1875 - 1921)",
+          "Nhà báo, nhà nghiên cứu văn hóa và dịch giả tiên phong của nền học thuật Việt Nam đầu thế kỷ XX.",
+          "Phan Kế Bính (hiệu là Bưu Văn, tự Tử Thức) sinh tại làng Thụy Khuê, huyện Hoàn Long, tỉnh Hà Đông (nay thuộc quận Tây Hồ, Hà Nội). Xuất thân trong một gia đình Nho học và đỗ Cử nhân năm 1906, nhưng thay vì bước vào con đường quan trường, ông sớm tiếp thu tư tưởng duy tân và dấn thân vào sự nghiệp báo chí, nghiên cứu văn hóa bằng chữ Quốc ngữ.",
+          "Ông là một trong những cây bút chủ lực của hai tờ báo lớn bậc nhất thời bấy giờ là “Đông Dương Tạp Chí” và “Trung Bắc Tân Văn”, ông dùng ngòi bút sắc bén để cổ vũ tinh thần khai dân trí và canh tân đất nước.",
+          "Bên cạnh sự nghiệp báo chí, ông còn để lại di sản đồ sộ ở lĩnh vực dịch thuật và khảo cứu. Ngoài các bộ sách dịch kinh điển như Tam Quốc Diễn Nghĩa, Đại Nam Nhất Thống Chí, Việt Hán Văn Khảo..., tên tuổi của ông gắn liền với công trình khảo cứu đặc sắc nhất: “Việt Nam phong tục” - tác phẩm đã đặt nền móng vững chắc cho ngành phong tục học và dân tộc học Việt Nam."
+        ],
+        boldParagraphIndexes: [0],
+        signature: ""
+      },
+      "#trang-trach-nhiem": {
+        layout: "publication-page",
+        title: "VIỆT NAM PHONG TỤC",
+        authorLabel: "Tác giả:",
+        authorName: "PHAN KẾ BÍNH",
+        roles: [
+          { label: "Chịu trách nhiệm xuất bản:", name: "NHÀ XUẤT BẢN DÂN TRÍ", italicLabel: true },
+          { label: "Giám đốc - Tổng biên tập:", name: "NGUYỄN VĂN HÙNG", italicLabel: false },
+          { label: "Biên tập nội dung:", name: "NGUYỄN MINH ANH", italicLabel: true },
+          { label: "Biên soạn bản tinh gọn:", name: "NGUYỄN THỊ MAI ANH", italicLabel: true },
+          { label: "Thiết kế bìa:", name: "LÊ HOÀNG NAM", italicLabel: true },
+          { label: "Trình bày và chế bản:", name: "NGUYỄN MINH ANH", italicLabel: true },
+          { label: "Kỹ thuật sách điện tử:", name: "PHẠM QUANG HUY", italicLabel: true }
+        ],
+        publicationDetails: [
+          "Số đăng ký xuất bản: 1234-2026/CXBIPH/05-32/DT",
+          "Quyết định xuất bản số: 156/QĐ-NXBDT, ngày 15/12/2026",
+          "ISBN: 978-604-40-XXXX-X",
+          "Nộp lưu chiểu: Quý IV năm 2026"
+        ],
+        copyright: "Không phần nào trong xuất bản phẩm này được phép sao chép hay phát hành dưới bất kỳ hình thức hoặc phương tiện nào nếu không được phép của Nhà xuất bản Dân Trí."
+      }
+    };
+    let chestFrameReady = false;
+    let chestSequencePending = false;
+    let returnFocusTarget = null;
+    let publisherReturnFocusTarget = null;
+    let activePublisherContent = null;
+
+    function syncHomeBook() {
+      bookViewer.contentWindow.postMessage({ type: "home-book-visibility", visible: !document.body.classList.contains("chest-locked") }, "*");
+    }
+    bookViewer.addEventListener("load", syncHomeBook);
+    new MutationObserver(syncHomeBook).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+
+    function startChestSequence() {
+      if (!chestFrameReady) {
+        chestSequencePending = true;
+        return;
+      }
+      chestSequencePending = false;
+      chestViewer.contentWindow.postMessage({ type: "start-chest-animation" }, "*");
+    }
+
+    chestViewer.addEventListener("load", () => {
+      chestFrameReady = true;
+      if (chestSequencePending && chestModal.classList.contains("is-visible")) {
+        startChestSequence();
+      }
+    });
+
+    function openChestSequence(trigger) {
+      returnFocusTarget = trigger || document.activeElement;
+      chestModal.className = "chest-modal is-visible";
+      document.dispatchEvent(new Event("chest-opening"));
+      chestModal.setAttribute("aria-hidden", "false");
+      document.body.classList.add("chest-locked");
+      chestViewer.focus();
+      startChestSequence();
+    }
+
+    function closeChestSequence(restoreFocus = true) {
+      if (chestFrameReady) {
+        chestViewer.contentWindow.postMessage({ type: "stop-chest-animation" }, "*");
+      }
+      chestSequencePending = false;
+      document.dispatchEvent(new Event("chest-closed"));
+      chestModal.className = "chest-modal";
+      chestModal.setAttribute("aria-hidden", "true");
+      document.body.classList.remove("chest-locked");
+      if (restoreFocus && returnFocusTarget && typeof returnFocusTarget.focus === "function") {
+        returnFocusTarget.focus();
+      }
+      returnFocusTarget = null;
+    }
+
+    function openPublisherExperience(trigger, content = null) {
+      publisherReturnFocusTarget = trigger || document.activeElement;
+      activePublisherContent = content;
+      if (publisherViewer.getAttribute("src") === "about:blank") {
+        publisherViewer.src = publisherViewer.dataset.src;
+      } else if (activePublisherContent) {
+        publisherViewer.contentWindow.postMessage({
+          type: "publisher-content-update",
+          content: activePublisherContent
+        }, "*");
+      }
+      publisherModal.className = "chest-modal publisher-modal is-visible";
+      publisherModal.setAttribute("aria-hidden", "false");
+      document.body.classList.add("chest-locked");
+      publisherViewer.focus();
+    }
+
+    function closePublisherExperience() {
+      publisherModal.className = "chest-modal publisher-modal";
+      publisherModal.setAttribute("aria-hidden", "true");
+      publisherViewer.src = "about:blank";
+      activePublisherContent = null;
+      document.body.classList.remove("chest-locked");
+      if (publisherReturnFocusTarget && typeof publisherReturnFocusTarget.focus === "function") {
+        publisherReturnFocusTarget.focus();
+      }
+      publisherReturnFocusTarget = null;
+    }
+
+    publisherModal.querySelector(".publisher-close").addEventListener("click", closePublisherExperience);
+
+    let loginReturnFocusTarget = null;
+    function openLoginDialog() {
+      loginReturnFocusTarget = document.activeElement;
+      loginModal.classList.add("is-visible");
+      loginModal.setAttribute("aria-hidden", "false");
+      loginTrigger.setAttribute("aria-expanded", "true");
+      document.body.classList.add("login-open");
+      loginName.focus();
+    }
+
+    function closeLoginDialog() {
+      loginModal.classList.remove("is-visible");
+      loginModal.setAttribute("aria-hidden", "true");
+      loginTrigger.setAttribute("aria-expanded", "false");
+      document.body.classList.remove("login-open");
+      loginForm.reset();
+      loginFeedback.textContent = "";
+      if (loginReturnFocusTarget && typeof loginReturnFocusTarget.focus === "function") {
+        loginReturnFocusTarget.focus();
+      }
+      loginReturnFocusTarget = null;
+    }
+
+    loginTrigger.addEventListener("click", openLoginDialog);
+    loginModal.querySelector(".login-close").addEventListener("click", closeLoginDialog);
+    loginModal.addEventListener("click", event => {
+      if (event.target === loginModal) closeLoginDialog();
+    });
+    loginForm.addEventListener("submit", event => {
+      event.preventDefault();
+      const name = loginName.value.trim();
+      if (!name) {
+        loginFeedback.textContent = "Vui lòng nhập tên người dùng.";
+        return;
+      }
+      try {
+        localStorage.setItem(readerNameStorageKey, name);
+        readerName.textContent = name;
+        loginForm.reset();
+        loginFeedback.textContent = `Đã lưu tên "${name}" trên trình duyệt này. Tài khoản chưa được xác thực.`;
+      } catch (error) {
+        console.error("Không thể lưu tên độc giả trong trình duyệt.", error);
+        loginFeedback.textContent = "Không thể lưu tên trên trình duyệt này. Hãy kiểm tra quyền lưu trữ của trang.";
+      }
+    });
+
+    document.querySelector(".cta").addEventListener("click", event => {
+      event.preventDefault();
+      openChestSequence(event.currentTarget);
+    });
+
+    publisherLink.addEventListener("click", event => {
+      event.preventDefault();
+      openPublisherExperience(event.currentTarget);
+    });
+
+    document.querySelectorAll(".nav a").forEach(link => {
+      const content = publisherPages[link.getAttribute("href")];
+      if (!content) return;
+      link.addEventListener("click", event => {
+        event.preventDefault();
+        openPublisherExperience(event.currentTarget, content);
+      });
+    });
+
+    publisherViewer.addEventListener("load", () => {
+      if (publisherViewer.getAttribute("src") === "about:blank" || !activePublisherContent) return;
+      publisherViewer.contentWindow.postMessage({
+        type: "publisher-content-update",
+        content: activePublisherContent
+      }, "*");
+    });
+
+    chestModal.addEventListener("click", event => {
+      if (event.target === chestModal) closeChestSequence();
+    });
+
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        if (loginModal.classList.contains("is-visible")) {
+          event.stopImmediatePropagation();
+          closeLoginDialog();
+        } else if (chestModal.classList.contains("is-visible")) {
+          closeChestSequence();
+        } else if (publisherModal.classList.contains("is-visible")) {
+          closePublisherExperience();
+        }
+      }
+    });
+
+    window.addEventListener("message", event => {
+      if (event.source === bookViewer.contentWindow && event.data?.type === "open-chest-sequence") {
+        openChestSequence(bookViewer);
+        return;
+      }
+      if (event.source !== chestViewer.contentWindow) return;
+
+      if (event.data?.type === "chest-frame-ready") {
+        chestFrameReady = true;
+        if (chestSequencePending && chestModal.classList.contains("is-visible")) {
+          startChestSequence();
+        }
+      } else if (event.data?.type === "close-chest-sequence") {
+        closeChestSequence();
+      }
+    });
+  </script>
+  <div class="chest-modal reader-layer" id="reader-modal" role="dialog" aria-modal="true" aria-label="Đọc sách lật trang" aria-hidden="true">
+    <iframe class="reader-viewer" allow="fullscreen" allowfullscreen src="about:blank" title="Đọc sách lật trang"></iframe>
+  </div>
+
+  <script>
+    (() => {
+      const chestModalEl = document.getElementById("chest-modal");
+      const chestViewerEl = chestModalEl.querySelector(".chest-viewer");
+      const readerModal = document.getElementById("reader-modal");
+      const readerViewer = readerModal.querySelector(".reader-viewer");
+
+      const loading = chestModalEl.querySelector(".reader-status");
+      let readerReady = false;
+      let loadedChapter = null;
+      let pendingChapter = null;
+      let chestTimeout;
+
+      function prepareReader(chapter = "resume") {
+        if (readerViewer.getAttribute("src") !== "about:blank") return;
+        readerViewer.src = "flipbook.html?embed=1#" + chapter;
+      }
+
+      function showReader() {
+        pendingChapter = null;
+        loading.hidden = true;
+        closeChestSequence(false);
+        readerModal.classList.add("is-visible");
+        readerModal.setAttribute("aria-hidden", "false");
+        document.body.classList.add("chest-locked");
+        readerViewer.contentWindow.postMessage({ type: "reader-visible" }, "*");
+        readerViewer.focus({ preventScroll: true });
+      }
+
+      function openReader(start = "resume") {
+        clearTimeout(chestTimeout);
+        pendingChapter = start;
+        loading.hidden = false;
+        prepareReader(start);
+        if (!readerReady) return;
+        if (loadedChapter === pendingChapter && !readerModal.dataset.opened) showReader();
+        else readerViewer.contentWindow.postMessage({ type: "reader-go", chapter: start }, "*");
+      }
+
+      function closeReader() {
+        pendingChapter = null;
+        loading.hidden = true;
+        readerViewer.contentWindow.postMessage({ type: "reader-hidden" }, "*");
+        readerModal.dataset.opened = "true";
+        readerModal.classList.remove("is-visible");
+        readerModal.setAttribute("aria-hidden", "true");
+        closeChestSequence(false);
+        window.scrollTo({ top: 0, behavior: "instant" });
+        document.querySelector(".nav a")?.focus({ preventScroll: true });
+      }
+
+      document.addEventListener("chest-opening", () => {
+        prepareReader();
+        clearTimeout(chestTimeout);
+        chestTimeout = setTimeout(() => {
+          if (chestModalEl.classList.contains("is-visible")) openReader();
+        }, 12000);
+      });
+      document.addEventListener("chest-closed", () => {
+        clearTimeout(chestTimeout);
+        pendingChapter = null;
+        loading.hidden = true;
+      });
+      const warmReader = () => {
+        if (!navigator.connection?.saveData) prepareReader();
+      };
+      window.addEventListener("load", () => {
+        if ("requestIdleCallback" in window) requestIdleCallback(warmReader, { timeout: 1800 });
+        else setTimeout(warmReader, 800);
+      }, { once: true });
+
+      document.querySelectorAll("[data-reader-start]").forEach(card => {
+        card.addEventListener("click", event => {
+          if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          openReader(card.dataset.readerStart);
+        });
+      });
+
+      window.addEventListener("message", event => {
+        if (event.source === chestViewerEl.contentWindow && event.data?.type === "open-reader") openReader();
+        if (event.source !== readerViewer.contentWindow) return;
+        if (event.data?.type === "reader-ready") {
+          readerReady = true;
+          loadedChapter = event.data.chapter;
+          if (pendingChapter) {
+            if (loadedChapter === pendingChapter) showReader();
+            else readerViewer.contentWindow.postMessage({ type: "reader-go", chapter: pendingChapter }, "*");
+          }
+        }
+        if (event.data?.type === "reader-positioned" && pendingChapter === event.data.chapter) showReader();
+        if (event.data?.type === "close-reader") closeReader();
+      });
+
+      // Esc đưa người đọc về trang chủ.
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !document.fullscreenElement && readerModal.classList.contains("is-visible")) {
+          event.stopImmediatePropagation();
+          closeReader();
+        }
+      }, true);
+    })();
+  </script>
+</body>
+</html>

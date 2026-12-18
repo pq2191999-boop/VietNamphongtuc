@@ -1,0 +1,2416 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Việt Nam Phong Tục — Đọc sách lật trang</title>
+  <link rel="stylesheet" href="anh/font/doc-sach.css">
+  <style>
+    :root {
+      --serif: "Noto Serif", "Times New Roman", Times, serif;
+      --sans: "Noto Sans", Arial, Helvetica, sans-serif;
+      --fs: 17px;
+      --red: #8f1d14;
+      --red-deep: #5e100b;
+      --gold: #e6c372;
+      --gold-deep: #b8862e;
+      --paper: #f8eed2;
+      --ink: #3b2416;
+      --ink-soft: #6b4a2f;
+      --col-l: 250px;
+      --col-r: 250px;
+      /* Ảnh bàn gỗ tùy chọn: đặt đường dẫn vào đây, ví dụ url("anh/ban-go.jpg") */
+      --desk-img: none;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      overflow: hidden;
+      color: var(--ink);
+      font-family: var(--serif);
+      background:
+        var(--desk-img) center / cover no-repeat,
+        radial-gradient(ellipse at 50% 30%, #7a4426 0%, #5a2f1a 45%, #331a0d 100%);
+    }
+    body::before {
+      content: ""; position: fixed; inset: 58px 10px 10px; pointer-events: none;
+      border: 1px solid rgba(230, 195, 114, .35); border-radius: 6px;
+      background: repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 2px, transparent 2px 10px);
+    }
+
+    /* ===== Khung chính ===== */
+    .stage {
+      position: relative; display: grid;
+      grid-template-columns: var(--col-l) minmax(0, 1fr) var(--col-r);
+      height: 100%;
+      align-items: center; gap: 10px;
+      padding: 12px 14px 12px;
+    }
+    .side.left { grid-column: 1; }
+    .book-wrap { grid-column: 2; }
+    .side.right { grid-column: 3; }
+
+    /* ===== Cuộn giấy hai bên (giống thiết kế) ===== */
+    .side { min-height: 0; height: 100%; display: flex; align-items: center; justify-content: center; }
+    .scroll {
+      position: relative; height: min(90%, 640px); width: 100%;
+      background: linear-gradient(90deg, #ead6a4, #fbf1d6 12%, #fbf1d6 88%, #ead6a4);
+      border-left: 2px solid #9c6a2a; border-right: 2px solid #9c6a2a;
+      padding: 22px 14px 16px; overflow: hidden;
+      display: flex; flex-direction: column;
+      box-shadow: 0 6px 18px rgba(0,0,0,.4);
+    }
+    .scroll::before, .scroll::after {
+      content: ""; position: absolute; left: -8px; right: -8px; height: 14px; border-radius: 7px;
+      background: linear-gradient(90deg, #5a2d12, #c69a52 50%, #5a2d12);
+      box-shadow: 0 2px 4px rgba(0,0,0,.35); z-index: 2;
+    }
+    .scroll::before { top: -6px; }
+    .scroll::after { bottom: -6px; }
+    .scroll h3 {
+      margin: 0 0 10px; text-align: center; color: var(--red);
+      font: bold 12px var(--sans); letter-spacing: .06em;
+    }
+    .scroll h3.sub { margin-top: 12px; border-top: 1px dashed #c9a86a; padding-top: 10px; }
+
+    .toc { list-style: none; margin: 0; padding: 0 2px 0 0; overflow-y: auto; flex: 1; min-height: 0; }
+    .toc li { font: 12px/1.35 var(--sans); margin: 2px 0; }
+    .toc .part {
+      margin-top: 10px; padding: 5px 6px; cursor: pointer; font-weight: bold; color: var(--red-deep);
+      border-bottom: 1px dashed rgba(143,29,20,.35);
+    }
+    .toc .part small { display: block; font-weight: normal; font-style: italic; color: var(--ink-soft); font-size: 11px; }
+    .toc .chap { padding: 4px 6px 4px 16px; cursor: pointer; color: var(--ink); border-radius: 3px; }
+    .toc .chap:hover, .toc .part:hover { background: rgba(230,195,114,.25); }
+    .toc .chap.active { background: #f1d98f; color: var(--red-deep); font-weight: bold; }
+
+    .progress { margin-top: 10px; font: 11px var(--sans); text-align: center; color: var(--ink-soft); }
+    .bar { height: 6px; background: #e6d3a0; border-radius: 4px; margin-top: 5px; overflow: hidden; }
+    .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #b8862e, #8f1d14); transition: width .3s; }
+
+    .bm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+    .bm-list li { display: flex; align-items: center; gap: 6px; }
+    .bm-list li button {
+      border: 1px solid #b8862e; background: #fffaf0; color: var(--red-deep); border-radius: 4px;
+      padding: 4px 8px; font: 11px var(--sans); cursor: pointer;
+    }
+    .bm-list li button.go { flex: 1; text-align: left; }
+    .bm-list li button:hover { background: #f1e0b4; }
+    .bm-list em { font: 12px var(--sans); color: var(--ink-soft); }
+
+    .util {
+      font: 12px/1.45 var(--sans); padding: 9px 9px; margin-bottom: 9px;
+      border: 1px solid #d8bd85; border-radius: 4px; background: #fffaf0;
+    }
+    .util b { display: block; color: var(--red-deep); margin-bottom: 3px; }
+    .util em { font-style: normal; font-size: 11px; color: var(--ink-soft); }
+    .util textarea {
+      width: 100%; height: 96px; margin-top: 6px; resize: vertical; border: 1px dashed #b8862e;
+      background: #fffdf5; font: italic 12px/1.4 var(--serif); color: var(--ink); padding: 6px; border-radius: 3px;
+    }
+    #mediaList { display: flex; flex-direction: column; gap: 5px; margin-top: 4px; }
+    #mediaList button {
+      border: 1px solid #b8862e; background: #fffaf0; color: var(--red-deep); border-radius: 4px;
+      padding: 4px 8px; font: 11px var(--sans); cursor: pointer; text-align: left;
+    }
+    #mediaPreview { margin-top: 6px; }
+    #mediaPreview img, #mediaPreview video { max-width: 100%; max-height: 180px; display: block; margin: 0 auto; }
+    #mediaPreview audio { width: 100%; }
+
+    /* ===== Sách ===== */
+    .book-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; height: 100%; }
+    .book {
+      position: relative; width: min(1120px, 100%);
+      height: min(calc(100% - 128px), 760px); min-height: 360px;
+    }
+    .spread {
+      position: relative; width: 100%; height: 100%;
+      background: linear-gradient(180deg, #a6241a, #6e140d);
+      border-radius: 10px; padding: 13px;
+      box-shadow: 0 18px 40px rgba(0,0,0,.55), inset 0 0 0 2px #d4a852, inset 0 0 0 4px #7d1a10;
+    }
+    .sheet { position: relative; width: 100%; height: 100%; display: flex; perspective: 2600px; }
+    .spread::before {
+      content: ""; position: absolute; left: 50%; top: 13px; bottom: 13px; width: 22px; margin-left: -11px;
+      background: linear-gradient(90deg, rgba(0,0,0,.28), rgba(0,0,0,0) 50%, rgba(0,0,0,.28));
+      pointer-events: none; z-index: 3;
+    }
+    .half { position: relative; flex: 1 1 50%; min-width: 0; height: 100%; }
+    .half.left-half .page { border-radius: 6px 0 0 6px; box-shadow: inset -18px 0 22px -16px rgba(80,40,10,.35); }
+    .half.right-half .page { border-radius: 0 6px 6px 0; box-shadow: inset 18px 0 22px -16px rgba(80,40,10,.35); }
+
+    .page {
+      position: relative; height: 100%; display: flex; flex-direction: column;
+      background:
+        radial-gradient(ellipse at 50% 40%, rgba(255,255,255,.35), transparent 70%),
+        repeating-linear-gradient(0deg, rgba(120,80,30,.025) 0 2px, transparent 2px 6px),
+        var(--paper);
+      overflow: hidden; border: 1px solid #d9bf8b;
+    }
+    .left-half .page { padding: 30px 60px 12px 40px; }
+    .right-half .page { padding: 30px 40px 12px 60px; }
+    .page::before {
+      content: ""; position: absolute; inset: 9px; border: 1px solid rgba(184,134,46,.45); border-radius: 3px; pointer-events: none;
+    }
+    .page-text {
+      flex: 1 1 auto; min-height: 0; overflow: hidden;
+      font-size: var(--fs); line-height: 1.68; text-align: justify; color: var(--ink);
+      position: relative; z-index: 1;
+    }
+    .page-foot {
+      flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center;
+      margin-top: 6px; padding-top: 6px; border-top: 1px solid #dcc38f;
+      font: 11px var(--sans); color: var(--ink-soft); position: relative; z-index: 1;
+    }
+    .page-foot .num { font: bold 12px var(--sans); color: var(--red-deep); }
+    .page-foot button { border: 0; background: none; font: 11px var(--sans); color: var(--ink-soft); cursor: pointer; padding: 2px 4px; }
+    .page-foot button:hover { color: var(--red); }
+
+    .p { margin: 0 0 .5em; text-indent: 1.5em; }
+    .p b { color: #8a1f15; font-weight: bold; }
+    .reader-page-content.an-trau-page > .h-chuong {
+      margin: .15em 0 .35em;
+    }
+    .reader-page-content.an-trau-page > [data-media="kb116"] {
+      margin: .25em 0 .35em;
+    }
+    .reader-page-content.an-trau-page > [data-media="kb116"] .media-image-button img {
+      width: calc(var(--in-page-frame-width) * var(--picture-width) * .88) !important;
+      height: calc(var(--in-page-frame-width) * var(--picture-height) * .88) !important;
+    }
+    .reader-page-content.an-trau-page > .p {
+      margin-bottom: .38em;
+      line-height: 1.58;
+    }
+    .sig { text-align: right; font-weight: bold; margin: .8em 0 0; color: var(--red-deep); letter-spacing: .04em; }
+    .sep { text-align: center; color: var(--gold-deep); margin: .45em 0; font-size: 1.1em; }
+    .h-thien { text-align: center; color: var(--red); font-weight: bold; font-size: 1.22em; letter-spacing: .03em; margin: .2em 0 .9em; padding-top: .3em; }
+    .h-thien::before { content: "✦  ✦  ✦"; display: block; color: var(--gold-deep); font-size: .55em; letter-spacing: .3em; margin-bottom: .4em; }
+    .h-thien span { display: block; font-weight: normal; font-style: italic; font-size: .72em; color: var(--ink-soft); margin-top: .35em; }
+    .h-chuong { text-align: center; color: #a0231a; font-weight: bold; font-size: 1.08em; margin: .9em 0 .55em; letter-spacing: .02em; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: .8em; line-height: 1.4; margin: .5em 0 .9em; }
+    .tbl th, .tbl td { border: 1px solid #c9a86a; padding: 4px 6px; vertical-align: top; text-align: left; }
+    .tbl th { background: #f1e0b4; color: var(--red-deep); }
+    .cover { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+    .cover .cv-orn { color: var(--gold-deep); font-size: 26px; }
+    .cover .cv-title { color: var(--red); font: bold 34px/1.2 var(--serif); letter-spacing: .05em; margin: 14px 0; }
+    .cover .cv-rule { width: 140px; height: 2px; background: linear-gradient(90deg, transparent, var(--gold-deep), transparent); margin: 6px 0 16px; }
+    .cover .cv-author { font-weight: bold; letter-spacing: .12em; color: var(--red-deep); }
+    .cover .cv-src { font-style: italic; font-size: 14px; color: var(--ink-soft); margin-top: 18px; }
+    .cover .cv-pub { font-size: 13px; color: var(--ink-soft); margin-top: 6px; }
+    .media { margin: .6em 0 1em; text-align: center; }
+    .media img, .media video { max-width: 100%; max-height: 240px; display: block; margin: 0 auto; border: 1px solid #d9bf8b; border-radius: 3px; }
+    .media audio { width: 100%; }
+    .media figcaption { font: italic 12px var(--sans); color: var(--ink-soft); margin-top: 4px; }
+
+    .leaf { position: absolute; top: 0; height: 100%; width: 50%; z-index: 6; transform-style: preserve-3d; }
+    .leaf.fwd { left: 50%; transform-origin: left center; }
+    .leaf.bwd { left: 0; transform-origin: right center; }
+    .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .face.back { transform: rotateY(180deg); }
+    .face .page { height: 100%; }
+    .leaf.fwd .face.front .page { padding: 30px 40px 12px 60px; }
+    .leaf.bwd .face.front .page { padding: 30px 60px 12px 40px; }
+    .leaf.fwd .face.back .page { padding: 30px 60px 12px 40px; }
+    .leaf.bwd .face.back .page { padding: 30px 40px 12px 60px; }
+
+    .ribbon {
+      position: absolute; left: 50%; top: 0; bottom: -62px; width: 12px; margin-left: -6px; z-index: 8;
+      background: linear-gradient(90deg, #6e0c0c, #e0392e 50%, #6e0c0c);
+      clip-path: polygon(0 0, 100% 0, 100% 92%, 50% 100%, 0 92%); pointer-events: none;
+    }
+
+    /* ===== Thanh điều khiển dưới ===== */
+    .toolbar {
+      position: relative; z-index: 9; width: min(1120px, 100%); margin-top: 34px;
+      display: flex; flex-direction: column; gap: 6px; padding: 8px 14px 9px;
+      background: linear-gradient(180deg, #5a2a1a, #2c110b);
+      border: 1px solid var(--gold-deep); border-radius: 8px; box-shadow: 0 6px 16px rgba(0,0,0,.45);
+      color: #f5e3b0; font: 12px var(--sans);
+    }
+    .toolbar .scrub { display: flex; align-items: center; gap: 10px; }
+    .toolbar input[type=range] { flex: 1; accent-color: var(--gold); }
+    .toolbar .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .toolbar .grp { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
+    .toolbar button {
+      border: 1px solid rgba(230,195,114,.5); background: rgba(255,255,255,.04); color: #f5e3b0;
+      padding: 5px 9px; border-radius: 4px; font: 12px var(--sans); cursor: pointer; white-space: nowrap;
+    }
+    .toolbar button:hover { background: rgba(230,195,114,.2); }
+    .toolbar button:disabled { opacity: .4; cursor: default; }
+    .toolbar button.on { background: var(--gold); color: #4a1d12; border-color: var(--gold); }
+    .toolbar .pageinfo { color: var(--gold); font-weight: bold; text-align: center; min-width: 170px; }
+
+    /* ===== Ẩn/hiện khung và phóng to ===== */
+    body.hide-toc .side.left, body.hide-util .side.right { display: none; }
+    body.hide-toc { --col-l: 0px; }
+    body.hide-util { --col-r: 0px; }
+
+
+    /* ===== Thu gọn cho màn hình nhỏ ===== */
+    @media (max-width: 1099px) {
+      .stage { grid-template-columns: minmax(0, 1fr); padding: 10px; }
+      .side.left, .side.right, .book-wrap { grid-column: 1; }
+      .side {
+        position: fixed; top: 0; bottom: 0; width: 270px; z-index: 30;
+        transform: translateX(-110%); transition: transform .25s ease; background: transparent; padding: 14px 0;
+      }
+      .side.left { left: 0; }
+      .side.right { right: 0; transform: translateX(110%); }
+      .side.open { transform: none; }
+      .side .scroll { height: 100%; }
+      body.hide-toc .side.left, body.hide-util .side.right { display: flex; }
+      .book { width: 100%; }
+      .menu-btn-mini { display: inline-block; }
+    }
+    @media (max-width: 760px) {
+      .book { height: calc(100% - 150px); min-height: 300px; }
+      .toolbar .pageinfo { min-width: 0; }
+      .half.left-half { display: none; }
+      .right-half { flex: 1 1 100%; }
+      .right-half .page { padding: 26px 22px 10px 24px; }
+      .right-half .page::before { inset: 6px; }
+      .spread::before { display: none; }
+      .ribbon { display: none; }
+      .leaf { display: none; }
+    }
+    body.single .half.left-half { display: none; }
+    body.single .right-half { flex: 1 1 100%; }
+    body.single .spread::before { display: none; }
+    body.single .ribbon { display: none; }
+
+    /* ===== Chế độ đêm ===== */
+    body.night .page, body.night .face .page { background: linear-gradient(180deg, #2b2018, #241a13); }
+    body.night .page-text, body.night .page-foot, body.night .p { color: #e6d6b5; }
+    body.night .p b, body.night .h-chuong, body.night .h-thien, body.night .sig { color: #f0c979; }
+    body.night .page-foot .num { color: #f0c979; }
+    body.night .tbl th { background: #3a2c1e; color: #f0c979; }
+    body.night .tbl th, body.night .tbl td { border-color: #6b5234; }
+
+    /* ===== Chế độ nhúng trong rương ===== */
+    body.embed .stage { height: 100%; padding: 10px 16px 10px; }
+    body.embed .book { width: min(1400px, 100%); height: calc(100% - 128px); }
+    body.embed .toolbar { width: min(1400px, 100%); margin-top: 24px; }
+    body.embed.zoom .book { height: calc(100% - 124px); }
+
+    #measure {
+      position: absolute; left: -10000px; top: 0; visibility: hidden; pointer-events: none;
+      overflow: hidden; font-size: var(--fs); line-height: 1.68; text-align: justify;
+    }
+
+    /* ===== Sách cổ thật: bìa da, góc đồng, mép trang, giấy ngả màu ===== */
+    .book { /* không dùng filter để giữ hiệu ứng lật 3D */ }
+    .spread {
+      background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .25  0 0 0 0 .04  0 0 0 0 .03  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"), radial-gradient(ellipse at 50% 45%, #8e2219 0%, #6c130d 62%, #47090566 100%), #6c130d;
+      border-radius: 8px 12px 12px 8px;
+      padding: 16px 18px 18px 22px;
+      box-shadow:
+        inset 0 0 0 1px #2a0503,
+        inset 0 0 0 3px #b8862e88,
+        inset 0 0 22px rgba(0,0,0,.6),
+        0 26px 36px -6px rgba(0,0,0,.7),
+        0 4px 0 #2a0604;
+    }
+    /* Mép các trang chồng lên nhau (phía ngoài bìa) */
+    .half::after {
+      content: ""; position: absolute; top: 5px; bottom: 5px; width: 7px; z-index: 0; pointer-events: none;
+      background: repeating-linear-gradient(180deg, #f1e6c8 0 2px, #c4aa76 2px 3px);
+      border-radius: 2px;
+    }
+    .left-half::after { left: -8px; box-shadow: inset -1px 0 0 #7d6a44; }
+    .right-half::after { right: -8px; box-shadow: inset 1px 0 0 #7d6a44; }
+    /* Gáy: bóng cong của hai trang tại giữa sách */
+    .sheet::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 7;
+      background: linear-gradient(90deg,
+        rgba(40,18,6,0) 40%, rgba(40,18,6,.22) 46.5%, rgba(40,18,6,.42) 49.3%,
+        rgba(255,246,222,.30) 50%, rgba(40,18,6,.38) 50.7%, rgba(40,18,6,.16) 53.5%, rgba(40,18,6,0) 60%);
+    }
+    body.single .sheet::after { display: none; }
+    /* Giấy đã ngả màu, có vết ố nhẹ và mép tối */
+    .page {
+      background:
+        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .42  0 0 0 0 .30  0 0 0 0 .14  0 0 0 .16 0'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>"),
+        radial-gradient(circle at 18% 70%, rgba(150,95,40,.16) 0, transparent 16%),
+        radial-gradient(circle at 82% 22%, rgba(150,95,40,.13) 0, transparent 14%),
+        radial-gradient(ellipse at 40% 30%, rgba(255,250,235,.55), transparent 60%),
+        linear-gradient(90deg, #d4b987 0%, #ecdcb2 9%, #f5e9cc 40%, #f3e6c6 60%, #ecdcb2 91%, #d4b987 100%);
+      box-shadow: inset 0 0 40px rgba(110,70,20,.30);
+      border: 0;
+    }
+    .page::before { border: 1px solid rgba(120,84,36,.35); inset: 10px; }
+    .page-text { text-shadow: 0 0 .4px rgba(40,20,5,.35); }
+    /* Góc trang cuộn (gấp) ở đáy sách */
+    .right-half .page::after, .left-half .page::after {
+      content: ""; position: absolute; bottom: 0; width: 34px; height: 34px; z-index: 4; pointer-events: none;
+    }
+    .right-half .page::after {
+      right: 0;
+      background: linear-gradient(225deg, #fbf3dc 0%, #e6d4a4 45%, #b9975a 100%);
+      clip-path: polygon(100% 0, 100% 100%, 0 100%);
+      filter: drop-shadow(-2px -2px 2px rgba(60,30,10,.35));
+    }
+    .left-half .page::after {
+      left: 0;
+      background: linear-gradient(315deg, #fbf3dc 0%, #e6d4a4 45%, #b9975a 100%);
+      clip-path: polygon(0 0, 0 100%, 100% 100%);
+      filter: drop-shadow(2px -2px 2px rgba(60,30,10,.35));
+    }
+    /* Góc đồng ở bốn góc bìa */
+    .brass {
+      position: absolute; width: 60px; height: 60px; z-index: 6; pointer-events: none;
+      background: radial-gradient(circle at 35% 30%, #fbeeb4 0%, #d8ab4c 32%, #97692a 72%, #5b3d12 100%);
+      border: 1px solid #4a3010;
+      box-shadow: inset 0 0 6px rgba(0,0,0,.45), 0 3px 5px rgba(0,0,0,.45);
+    }
+    .b-tl { top: -8px; left: -8px; border-radius: 0 0 70% 0; }
+    .b-tr { top: -8px; right: -8px; border-radius: 0 0 0 70%; }
+    .b-bl { bottom: -8px; left: -8px; border-radius: 0 70% 0 0; }
+    .b-br { bottom: -8px; right: -8px; border-radius: 70% 0 0 0; }
+    .ribbon {
+      background: linear-gradient(90deg, #5a0a0a, #b92b22 40%, #e0463a 50%, #b92b22 60%, #5a0a0a);
+      box-shadow: 2px 0 4px rgba(0,0,0,.35);
+    }
+    body.night .page { box-shadow: inset 0 0 40px rgba(0,0,0,.55); }
+  </style>
+  <link rel="stylesheet" href="phong-doc.css">
+  <link rel="stylesheet" href="da-phuong-tien.css">
+  <link rel="stylesheet" href="tien-ich/tien-ich.css">
+</head>
+<body>
+
+  <nav class="reader-tools" aria-label="Công cụ đọc sách">
+    <button id="fontDown" class="reader-tool" type="button" title="Giảm cỡ chữ" aria-label="Giảm cỡ chữ"><span aria-hidden="true">A−</span></button>
+    <button id="fontUp" class="reader-tool" type="button" title="Tăng cỡ chữ" aria-label="Tăng cỡ chữ"><span aria-hidden="true">A+</span></button>
+    <button id="night" class="reader-tool" type="button" title="Chế độ đêm" aria-label="Chế độ đêm" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18V3Zm0 0a9 9 0 0 1 0 18"/></svg></button>
+    <button id="startHighlight" class="reader-tool" type="button" title="Tô sáng đoạn chữ" aria-label="Tô sáng đoạn chữ" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 16 5 5 12-12-5-5L4 16Zm0 0-1 5h6M13 7l5 5"/></svg></button>
+    <button id="eraseHighlight" class="reader-tool" type="button" title="Bỏ tô sáng đoạn chữ" aria-label="Bỏ tô sáng đoạn chữ" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 17 9-9 5 5-7 7h-5l-2-3ZM3 21h18M3 3l18 18"/></svg></button>
+    <button id="bookmark" class="reader-tool" type="button" title="Đánh dấu trang" aria-label="Đánh dấu trang" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg></button>
+    <button id="readerSpeak" class="reader-tool" type="button" title="Đọc nội dung đang hiển thị" aria-label="Đọc nội dung đang hiển thị" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="M17 9a5 5 0 0 1 0 6M19.5 6.5a9 9 0 0 1 0 11"/></svg></button>
+    <button id="btnToc" class="reader-tool" type="button" title="Mục lục" aria-label="Mục lục" aria-controls="sideToc" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/></svg></button>
+    <button id="btnUtil" class="reader-tool" type="button" title="Tiện ích" aria-label="Tiện ích" aria-controls="sideUtil" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6M16 14v6"/></svg></button>
+    <button id="readerFullscreen" class="reader-tool" type="button" title="Toàn màn hình" aria-label="Toàn màn hình" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5m15 0V4h-5M4 15v5h5m5 0h5v-5"/></svg></button>
+    <button id="embedClose" class="reader-tool" type="button" title="Đóng sách" aria-label="Đóng sách"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </nav>
+  <main class="stage">
+
+    <!-- Mục lục bên trái -->
+    <aside class="side left" id="sideToc">
+      <div class="scroll">
+        <i class="roller top" aria-hidden="true"></i><i class="roller bottom" aria-hidden="true"></i>
+        <h3><button class="panel-heading" type="button" data-fold-panel="sideToc" aria-label="Mục lục sách, thu gọn">MỤC LỤC SÁCH <span aria-hidden="true">⌃</span></button></h3>
+        <div class="search" role="search">
+          <input id="q" type="search" placeholder="Tìm trong sách…" aria-label="Tìm trong sách">
+          <div class="results" id="results"></div>
+        </div>
+        <ul class="toc" id="toc"></ul>
+        <div class="progress">
+          <span id="pctText">Đã đọc 0%</span>
+          <div class="bar"><i id="pctBar"></i></div>
+        </div>
+        <h3 class="sub">THƯ ẤN</h3>
+        <ul class="bm-list" id="bmList"></ul>
+        <a class="reader-home" href="trangchu.html">Về trang chủ</a>
+      </div>
+    </aside>
+
+    <!-- Sách -->
+    <section class="book-wrap">
+      <div class="book" id="book">
+        <span class="book-stack book-stack-left" aria-hidden="true"></span>
+        <span class="book-stack book-stack-right" aria-hidden="true"></span>
+        <span class="book-ribbon" aria-hidden="true"></span>
+        <span class="flat-corner flat-corner-left" aria-hidden="true"></span>
+        <span class="flat-corner flat-corner-right" aria-hidden="true"></span>
+        <div class="spread" id="spread">
+          <div class="sheet" id="sheet">
+            <div class="half left-half">
+              <div class="page" id="pgL">
+                <div class="page-text"></div>
+                <div class="page-foot"><span class="num"></span></div>
+              </div>
+            </div>
+            <div class="half right-half">
+              <div class="page" id="pgR">
+                <div class="page-text"></div>
+                <div class="page-foot"><span class="num"></span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button class="spread-arrow spread-arrow-left" id="prev" type="button" aria-label="Trang trước" title="Trang trước">‹</button>
+        <button class="spread-arrow spread-arrow-right" id="next" type="button" aria-label="Trang sau" title="Trang sau">›</button>
+        <button class="page-edge page-edge-left" type="button" data-go="-1" aria-label="Lật về trang trước"></button>
+        <button class="page-edge page-edge-right" type="button" data-go="1" aria-label="Lật sang trang sau"></button>
+      </div>
+
+      <div class="toolbar">
+        <div class="scrub">
+          <button id="first" title="Về đầu sách">|◂</button>
+          <input type="range" id="scrub" min="0" max="0" value="0" aria-label="Vị trí trong sách">
+          <button id="last" title="Đến cuối sách">▸|</button>
+        </div>
+        <div class="pageinfo" id="pageinfo"></div>
+      </div>
+    </section>
+
+    <!-- Tiện ích bên phải -->
+    <aside class="side right" id="sideUtil" aria-label="Tiện ích đọc sách">
+      <div class="scroll">
+        <i class="roller top" aria-hidden="true"></i><i class="roller bottom" aria-hidden="true"></i>
+        <h3><button class="panel-heading" type="button" data-fold-panel="sideUtil" aria-label="Tiện ích, thu gọn">TIỆN ÍCH <span aria-hidden="true">⌃</span></button></h3>
+        <div class="utility-scroll-body">
+          <section class="util tool-group" id="chapterMedia" hidden>
+            <h4>Đa phương tiện của mục đang đọc</h4>
+            <div id="mediaList"></div>
+            <div id="mediaPreview"></div>
+          </section>
+          <section class="util tool-group" id="partReviews" aria-labelledby="reviewTitle">
+            <h4 id="reviewTitle">Câu hỏi ôn tập</h4>
+            <div id="partReviewList"></div>
+          </section>
+          <section class="util tool-group" aria-labelledby="readReferenceTitle">
+            <h4 id="readReferenceTitle">Tra cứu &amp; âm thanh</h4>
+            <button class="utility-open" type="button" data-utility="dictionary"><span aria-hidden="true">▣</span> Từ điển từ cổ &amp; điển tích</button>
+            <button class="utility-open" type="button" data-utility="map"><span aria-hidden="true">♧</span> Bản đồ phong tục 3D</button>
+            <button class="utility-open" type="button" data-utility="sound"><span aria-hidden="true">♫</span> Âm thanh nền</button>
+            <button type="button" class="sound-shortcut" id="soundShortcut" hidden>Dừng nhạc nền</button>
+          </section>
+          <details class="util tool-group">
+            <summary>Hiển thị &amp; điều hướng</summary>
+            <div class="reader-tool-row">
+              <button type="button" data-reader-command="fontDown" aria-label="Giảm cỡ chữ">A−</button>
+              <span id="readerFontLabel" aria-live="polite">17 px</span>
+              <button type="button" data-reader-command="fontUp" aria-label="Tăng cỡ chữ">A+</button>
+            </div>
+            <label>Kiểu chữ <select data-reader-setting="type"><option value="serif">Noto Serif</option><option value="sans">Noto Sans</option><option value="classic">Times New Roman</option></select></label>
+            <label>Màu chữ <select data-reader-setting="ink"><option value="auto">Theo màu giấy</option><option value="brown">Nâu đậm</option><option value="navy">Xanh mực</option><option value="black">Đen</option></select></label>
+            <label>Màu nền <select data-reader-setting="paper"><option value="original">Giấy kem sáng</option><option value="ivory">Trắng ngà</option><option value="linen">Trắng vải lanh</option><option value="vanilla">Kem vani</option><option value="sand">Be cát nhạt</option><option value="parchment">Vàng giấy cổ</option><option value="night">Nền tối</option></select></label>
+            <button type="button" class="utility-open" data-reader-command="night" aria-pressed="false">Chế độ đêm</button>
+            <div class="reader-tool-row reader-nav-tools">
+              <button type="button" data-reader-command="first">Đầu sách</button>
+              <button type="button" data-reader-command="prev">Trang trước</button>
+              <button type="button" data-reader-command="next">Trang sau</button>
+              <button type="button" data-reader-command="last">Cuối sách</button>
+            </div>
+          </details>
+          <details class="util tool-group">
+            <summary>Đánh dấu &amp; ghi chú</summary>
+            <button class="utility-open" type="button" data-reader-command="bookmark">Đánh dấu trang</button>
+            <button class="utility-open" type="button" data-reader-command="startHighlight" aria-pressed="false">Tô sáng hoặc bỏ tô đoạn chữ</button>
+            <label class="reader-note-label" for="note">Ghi chú của chương</label>
+            <em id="noteFor">Chọn một chương để ghi chú</em>
+            <textarea id="note" rows="3" placeholder="Ghi chú cho chương đang đọc…"></textarea>
+            <span id="noteStatus" class="note-status" role="status" aria-live="polite"></span>
+            <button type="button" id="eraseNote" disabled>Xóa ghi chú</button>
+          </details>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <div id="highlightTools" class="highlight-tools" hidden aria-label="Tô sáng văn bản">
+    <span id="highlightHint" role="status">Chọn đoạn chữ khi đang đọc.</span>
+    <div id="highlightColors" class="highlight-colors" role="group" aria-label="Chọn màu tô sáng">
+      <button type="button" data-highlight-color="yellow" aria-label="Màu vàng" aria-pressed="true"><span></span></button>
+      <button type="button" data-highlight-color="green" aria-label="Màu xanh lá" aria-pressed="false"><span></span></button>
+      <button type="button" data-highlight-color="pink" aria-label="Màu hồng" aria-pressed="false"><span></span></button>
+      <button type="button" data-highlight-color="blue" aria-label="Màu xanh dương" aria-pressed="false"><span></span></button>
+    </div>
+    <div class="highlight-actions">
+      <button type="button" id="paintHighlight" disabled>Tô sáng</button>
+      <button type="button" id="noteSelection" disabled>Ghi chú đoạn này</button>
+      <button type="button" id="clearHighlight" disabled>Bỏ tô</button>
+      <button type="button" id="doneHighlight">Xong</button>
+    </div>
+  </div>
+  <div id="measure" class="page-text" aria-hidden="true"></div>
+
+  <dialog id="mediaDialog" class="reader-dialog" aria-labelledby="mediaDialogTitle">
+    <button class="dialog-close" type="button" data-close-dialog aria-label="Đóng">×</button>
+    <h2 id="mediaDialogTitle"></h2>
+    <div id="mediaDialogBody"></div>
+  </dialog>
+  <dialog id="quizDialog" class="reader-dialog quiz-dialog" aria-labelledby="quizDialogTitle">
+    <button class="dialog-close" type="button" data-close-dialog aria-label="Đóng">×</button>
+    <h2 id="quizDialogTitle"></h2>
+    <div id="quizDialogBody"></div>
+  </dialog>
+
+  <dialog id="utilityDialog" class="reader-dialog utility-dialog" aria-labelledby="utilityTitle">
+    <button class="dialog-close" type="button" data-close-dialog aria-label="Đóng">×</button>
+    <h2 id="utilityTitle"></h2>
+    <div id="utilityBody"></div>
+  </dialog>
+  <dialog id="atlasViewer" class="atlas-viewer" aria-labelledby="atlasViewerTitle">
+    <div class="view-shell">
+    <div class="view-top">
+      <h2 id="atlasViewerTitle"></h2>
+      <button type="button" data-view-expand>Toàn màn hình</button>
+      <button type="button" data-view-close>Đóng</button>
+    </div>
+    <div class="view-modes">
+      <button type="button" data-air-mode="ground">Ảnh 360° tại chỗ</button>
+      <button type="button" data-air-mode="air">Từ trên cao</button>
+      <button type="button" data-view-rotate="45" aria-label="Xoay trái 45 độ" hidden>↶ Xoay trái</button>
+      <button type="button" data-view-rotate="-45" aria-label="Xoay phải 45 độ" hidden>↷ Xoay phải</button>
+      <button type="button" data-view-approach hidden>Zoom tới địa điểm</button>
+      <button type="button" data-view-reset hidden>Về toàn cảnh</button>
+    </div>
+    <div class="view-scene"></div>
+    <p class="view-credit"></p>
+    </div>
+  </dialog>
+  <p class="print-rights" aria-hidden="true">Việt Nam Phong Tục · Ấn bản số và tư liệu đa phương tiện</p>
+  <audio id="backgroundSound" preload="none" loop></audio>
+
+  <script src="ban-doc.js"></script>
+  <script src="tien-ich/danh-dau.js"></script>
+  <script src="tien-ich/du-lieu.js"></script>
+  <script src="tien-ich/anh-ban-do.js"></script>
+  <script src="tien-ich/toan-canh.js"></script>
+  <script src="tien-ich/tien-ich.js"></script>
+  <script src="noidung.js"></script>
+  <script src="du-lieu-da-phuong-tien.js"></script>
+  <script>
+  (() => {
+
+    "use strict";
+
+    const B = window.VNPT_BOOK;
+    const { modernize, chapterTitle } = window.VNPT_EDITORIAL;
+    const EMBED = new URLSearchParams(location.search).get("embed") === "1";
+    if (EMBED) document.body.classList.add("embed");
+    const MEDIA = window.VNPT_MEDIA || {};
+    const FONT_STEPS = [13, 14, 15, 16, 17, 18, 19, 20];
+    const DEFAULT_READER_FONT_SIZE = 17;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const singleMQ = window.matchMedia("(max-width: 760px)");
+
+    const $ = s => document.querySelector(s);
+    const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+
+    /* ---------- 1. Làm phẳng nội dung thành danh sách khối ---------- */
+    const FLAT = [];
+    const ID_BI = {};
+    const PARTS_INDEX = [];
+
+    function add(e) { e.bi = FLAT.length; FLAT.push(e); return e; }
+
+    const EXTRAS = window.VNPT_EXTRAS || { placements: {}, quizzes: {} };
+    const legacyBlocks = [];
+    const mediaEntries = new Map();
+    const chapterMedia = new Map();
+    const gallerySelection = new Map();
+
+    function addCore(entry, offset = 0, segments = []) {
+      segments.push({ b: add(entry).bi, offset });
+      return segments;
+    }
+
+    function mediaLabel(media) {
+      return { image: "Ảnh", audio: "Âm thanh", video: "Video", gallery: "Bộ ảnh" }[media.type];
+    }
+
+    function pictureSize(media) {
+      const ratio = media.w && media.h ? media.w / media.h : 4 / 3;
+      const height = ratio >= 1 ? Math.min(1 / ratio, 264 / 368) : 9 / 16;
+      return { width: Math.min(1, height * ratio), height };
+    }
+
+    function mediaImageButton(media, key, slides = null) {
+      const { width, height } = pictureSize(media);
+      const galleryHeight = slides ? `--gallery-height:${Math.max(...slides.map(slide => pictureSize(slide).height))}` : "";
+      return `<button class="media-image-button" type="button" data-open-image="${key}" aria-label="Phóng to ảnh" style="${galleryHeight}"><img data-src="${esc(media.src)}" alt="${esc(media.caption)}" style="--picture-width:${width};--picture-height:${height}" decoding="async"></button>`;
+    }
+
+    const imagePrompt = (key, label) => `<button class="media-prompt" type="button" data-open-image="${key}">${label}</button>`;
+
+    function mediaHTML(media, entryIndex) {
+      if (media.type === "gallery") {
+        const item = media.items[0];
+        return `<figure class="book-media media-gallery" data-gallery="${media.key}">
+          <h4>${esc(media.caption)}</h4>
+          ${mediaImageButton(item, media.key, media.items)}
+          <figcaption class="gallery-legend">
+            <div><span class="gallery-caption">${esc(item.caption)}</span></div>
+            <div class="gallery-legend-space" aria-hidden="true">${media.items.map(slide =>
+              `<div>${esc(slide.caption)}</div>`).join("")}</div>
+          </figcaption>
+          ${imagePrompt(media.key, "Nhấn vào đây để xem bộ ảnh")}
+          <div class="gallery-controls">
+            <button type="button" data-slide="-1" aria-label="Ảnh trước" disabled>‹</button>
+            <span class="gallery-position" aria-live="polite">1 / ${media.items.length}</span>
+            <button type="button" data-slide="1" aria-label="Ảnh sau">›</button>
+          </div>
+        </figure>`;
+      }
+
+      let player = "";
+      if (media.type === "image") {
+        player = mediaImageButton(media, media.key);
+      } else if (media.type === "video") {
+        const poster = media.poster ? ` data-poster="${esc(media.poster)}"` : "";
+        player = `<div class="media-video-slot"><video data-video-entry="${entryIndex}" controls controlslist="nodownload" playsinline preload="none" data-src="${esc(media.src)}"${poster} aria-label="${esc(media.caption)}"></video></div>`;
+      } else if (media.type === "audio") {
+        player = `<audio controls controlslist="nodownload" preload="none" data-src="${esc(media.src)}" aria-label="${esc(media.caption)}"></audio>`;
+      }
+      const transcript = media.transcript ? `<button class="transcript-button" type="button" data-transcript="${media.key}">Đọc lời giới thiệu</button>` : "";
+      const hideSource = media.type === "image" || /\b(?:AI|ChatGPT|Gemini)\b/iu.test(media.credit || "");
+      const source = (media.type === "video" || media.scriptRow) && media.credit
+        ? `<small class="media-credit"${hideSource ? ' aria-hidden="true"' : ""}>(Nguồn: ${esc(media.credit)})</small>` : "";
+      const caption = `<figcaption>${esc(media.caption || media.src)}${source}</figcaption>`;
+      return `<figure class="book-media media-${media.type}${media.key === "m4" ? " media-infographic" : ""}" data-media="${media.key}">
+        ${player}
+        ${caption}
+        ${media.type === "image" ? imagePrompt(media.key, media.key === "m4" ? "Nhấn vào đây để xem sơ đồ" : "Nhấp vào ảnh để xem chi tiết") : ""}
+        ${transcript}
+      </figure>`;
+    }
+
+    function addMedia(media, chap) {
+      mediaEntries.set(media.key, media);
+      const entry = add({ k: "media", html: mediaHTML(media, FLAT.length), chap, media });
+      if (!chapterMedia.has(chap)) chapterMedia.set(chap, []);
+      chapterMedia.get(chap).push(entry);
+    }
+
+    function addPlacements(chap, after) {
+      for (const placement of EXTRAS.placements[chap] || []) {
+        if (placement.after === after && placement.offset === undefined) addMedia(placement.media, chap);
+      }
+    }
+
+    function addManuscriptBlock(block, chap, index, front = false) {
+      const splits = (EXTRAS.placements[chap] || [])
+        .filter(p => p.after === index && p.offset !== undefined)
+        .sort((a, b) => a.offset - b.offset);
+      let segments = [];
+      if (block.t === "sep") segments = addCore({ k: "sep", chap });
+      else if (block.t === "tbl") segments = addCore({ k: "tbl", rows: block.rows, chap });
+      else if (block.t === "p" && block.x) {
+        const signature = block.x === block.x.toUpperCase() && block.x.length < 40
+          && (front || /[A-ZÀ-Ỹ]/.test(block.x));
+        let start = 0;
+        for (const split of splits) {
+          addCore({ k: "p", text: block.x.slice(start, split.offset), label: start ? null : block.l, chap }, start, segments);
+          start = split.offset;
+          addMedia(split.media, chap);
+        }
+        addCore({ k: signature ? "sig" : "p", text: block.x.slice(start), label: start ? null : block.l, chap }, start, segments);
+      }
+      if (segments.length) legacyBlocks.push(segments);
+      addPlacements(chap, index);
+    }
+
+    function legacyPosition(position) {
+      const segments = legacyBlocks[position.b];
+      if (!segments) return null;
+      const segment = segments.findLast(s => s.offset <= position.c) || segments[0];
+      return { b: segment.b, c: Math.max(0, position.c - segment.offset) };
+    }
+
+    function addHeading(entry) {
+      const segments = addCore(entry);
+      legacyBlocks.push(segments);
+      return FLAT[segments[0].b];
+    }
+
+    // Bảng: hàng đầu là tiêu đề; có thể lấy một khoảng hàng dữ liệu (để chia bảng dài qua nhiều trang)
+    function tblHTML(rows, from, to) {
+      if (!rows || !rows.length) return "";
+      const head = `<tr>${rows[0].map(c => `<th>${esc(c)}</th>`).join("")}</tr>`;
+      const body = rows.slice(from, to).map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("");
+      return `<table class="tbl">${head}${body}</table>`;
+    }
+
+    addHeading({ k: "cover" });
+
+    const front = B.front || [];
+    const foreword = addHeading({ k: "chuong", id: "tua", num: "", title: "TỰA", chap: "tua" });
+    ID_BI.tua = foreword.bi;
+    addPlacements("tua", -1);
+    front.slice(8).forEach((block, index) => addManuscriptBlock(block, "tua", index, true));
+
+    B.parts.forEach(part => {
+      const title = modernize(part.title);
+      const sub = modernize(part.sub);
+      const thienEntry = addHeading({ k: "thien", id: part.id, x: title, title, sub, chap: part.id });
+      ID_BI[part.id] = thienEntry.bi;
+      const partIndex = { id: part.id, bi: thienEntry.bi, title, sub, chuong: [] };
+      PARTS_INDEX.push(partIndex);
+      addPlacements(part.id, -1);
+
+      part.chuong.forEach(ch => {
+        const name = chapterTitle(ch);
+        const heading = addHeading({ k: "chuong", id: ch.id, num: ch.num, title: name, chap: ch.id });
+        ID_BI[ch.id] = heading.bi;
+        partIndex.chuong.push({ id: ch.id, bi: heading.bi, num: ch.num, title: name });
+        addPlacements(ch.id, -1);
+        (MEDIA[ch.id] || []).forEach((media, index) => addMedia({ ...media, key: `${ch.id}-legacy-${index}` }, ch.id));
+        ch.blocks.forEach((block, index) => addManuscriptBlock(block, ch.id, index));
+        const opening = FLAT.slice(heading.bi + 1).find(entry =>
+          entry.k === "p" && /^[^\p{L}\p{N}]*\p{L}/u.test(entry.label || entry.text)
+        );
+        if (opening) opening.chapterOpening = true;
+      });
+
+      if (EXTRAS.quizzes[part.id]?.length) {
+        const quizId = `quiz-${part.id}`;
+        const entry = add({ k: "quiz", id: quizId, part: part.id, chap: part.id, title });
+        ID_BI[quizId] = entry.bi;
+        partIndex.quiz = { id: quizId, bi: entry.bi };
+      }
+    });
+
+    // The previous edition stored linear block positions. Preserve readers' saved positions after inserting artwork.
+    function migrateReaderPositions() {
+      const version = "vnpt-positions-script-images";
+      const oldBlocks = FLAT.filter(entry => !entry.media?.scriptRow);
+      const translate = index => oldBlocks[index]?.bi;
+      const translateKey = key => {
+        if (typeof key !== "string") return key;
+        const [index, suffix] = key.split(":");
+        const current = translate(Number(index));
+        return current === undefined ? key : current + ":" + suffix;
+      };
+      try {
+        if (localStorage.getItem(version)) return;
+        const read = key => {
+          try { return JSON.parse(localStorage.getItem(key)); } catch (_) { return null; }
+        };
+        const progress = read("vnpt-doc-pos-multimedia");
+        if (progress && translate(progress.b) !== undefined) {
+          localStorage.setItem("vnpt-doc-pos-multimedia", JSON.stringify({ ...progress, b: translate(progress.b) }));
+        }
+        const bookmarks = read("vnpt-bookmarks-multimedia");
+        if (Array.isArray(bookmarks)) localStorage.setItem("vnpt-bookmarks-multimedia", JSON.stringify(bookmarks.map(translateKey)));
+        const highlights = read("vnpt-text-highlights");
+        if (Array.isArray(highlights)) {
+          const mapped = highlights.map(record => Array.isArray(record) ? [translateKey(record[0]), record[1]] : record);
+          localStorage.setItem("vnpt-text-highlights", JSON.stringify(mapped));
+        }
+        localStorage.setItem(version, "1");
+      } catch (_) {}
+    }
+    migrateReaderPositions();
+
+    const chaptersWithNumberedHeadings = new Set(["t1c12", "t2c4", "t2c11", "t3c22", "t3c29", "t3c33", "t3c46", "t3c47"]);
+
+    function numberedTitleLength(entry) {
+      if (entry.label) return 0;
+      const ordinal = entry.text.match(/^\s*\(?\d{1,2}[.)]\s*(?:[-–—]\s*)?(?=\p{L})/u);
+      if (!ordinal) return 0;
+      const following = entry.text.slice(ordinal[0].length);
+      if (chaptersWithNumberedHeadings.has(entry.chap)) {
+        const title = following.match(/^[^.:;\n]{1,64}(?:[.:](?=\s|$)|$)/u);
+        if (title) return ordinal[0].length + title[0].length;
+      }
+      const namedList = entry.chap === "t2c19" && following.match(/^(?:Nội|Ngoại) tịch đinh(?= là)/u);
+      return ordinal[0].length + (namedList ? namedList[0].length : 0);
+    }
+
+    function proseMarkup(e, text, rawOffset, proseOffset) {
+      const displayed = modernize(text);
+      const run = (value, offset) => `<span data-highlight-run="${e.bi}:text" data-highlight-offset="${offset}">${esc(value)}</span>`;
+      const titleEnd = numberedTitleLength(e);
+      if (rawOffset >= titleEnd) return run(displayed, proseOffset);
+      const length = modernize(text.slice(0, titleEnd - rawOffset)).length;
+      return `<b>${run(displayed.slice(0, length), proseOffset)}</b>${run(displayed.slice(length), proseOffset + length)}`;
+    }
+
+    function htmlOf(e, text, label, opening = false, rawOffset = 0) {
+      switch (e.k) {
+        case "cover":
+          return `<div class="cover">
+            <div class="cv-orn">❖</div>
+            <div class="cv-title">VIỆT NAM<br>PHONG TỤC</div>
+            <div class="cv-rule"></div>
+            <div class="cv-author">PHAN KẾ BÍNH</div>
+            <div class="cv-src">${esc(B.source)}</div>
+          </div>`;
+        case "thien":
+          return `<div class="h-thien">${esc(e.x)}${e.sub ? `<span>${esc(e.sub)}</span>` : ""}</div>`;
+        case "chuong":
+          return `<h2 class="h-chuong${e.chap === "tua" ? " foreword-text" : ""}" data-chapter-start="${esc(e.id)}"><span data-highlight-run="${e.bi}:title">${e.num ? `${esc(e.num)}. ` : ""}${esc(e.title)}</span></h2>`;
+        case "p": {
+          const dashLength = e.label ? (e.text.match(/^\s*[-–—]\s+/)?.[0].length || 0) : 0;
+          const lead = label && dashLength ? label.replace(/[.:]$/, "") + ":" : label;
+          const proseOffset = rawOffset > dashLength ? modernize(e.text.slice(dashLength, rawOffset)).length : 0;
+          const prose = rawOffset === 0 && dashLength ? text.slice(dashLength) : text;
+          const verse = e.chap === "t3c31" && e.text.includes("\n");
+          const title = lead ? modernize(lead).replace(/^\s*\d+\..*$/u, numbered => numbered.replace(/\s+([.:])/g, "$1")) : "";
+          return `<p class="p${e.chap === "tua" ? " foreword-text" : ""}${opening ? " chapter-opening" : ""}${verse ? " verse" : ""}">${title ? `<b><span data-highlight-run="${e.bi}:label">${esc(title)}</span></b> ` : ""}${proseMarkup(e, prose, rawOffset, proseOffset)}</p>`;
+        }
+        case "sig":
+          return `<p class="sig${e.chap === "tua" ? " foreword-text" : ""}">${esc(modernize(e.text))}</p>`;
+        case "sep":
+          return `<div class="sep">❦</div>`;
+        case "tbl":
+          return tblHTML(e.rows, 1, e.rows.length);
+        case "media":
+          return e.html;
+        case "quiz":
+          return `<section class="quiz-entry">
+            <div class="media-kicker">Ôn tập cuối thiên</div>
+            <h4>${esc(e.title)}</h4>
+            <p>Trả lời đủ 10 câu để kiểm tra đáp án.</p>
+            <button type="button" data-open-quiz="${e.part}">Bắt đầu ôn tập</button>
+          </section>`;
+        default:
+          return "";
+      }
+    }
+
+    /* ---------- 2. Dàn trang ở khổ cố định với cỡ chữ lớn nhất ---------- */
+    let pages = [];
+    let pageOfBi = {};
+    let positionsByBi = new Map();
+    const pageSize = { w: 392, h: 550 };
+    const firstChapters = new Set(B.parts.map(part => part.chuong[0]?.id));
+    function paginate() {
+      const measure = $("#measure");
+      const root = document.documentElement.style;
+      root.setProperty("--layout-width", pageSize.w + "px");
+      root.setProperty("--layout-height", pageSize.h + "px");
+      root.setProperty("--layout-font-size", FONT_STEPS.at(-1) + "px");
+      measure.style.width = pageSize.w + "px";
+      measure.style.height = pageSize.h + "px";
+
+      const fits = () => measure.scrollHeight <= measure.clientHeight;
+      const mk = html => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+      const tryHTML = html => {
+        const n = mk(html); measure.appendChild(n);
+        if (fits()) return true;
+        measure.removeChild(n); return false;
+      };
+      const fitsHTML = html => {
+        const n = mk(html); measure.appendChild(n);
+        const ok = fits(); measure.removeChild(n); return ok;
+      };
+      const forceHTML = html => { measure.appendChild(mk(html)); };
+      const usedHeight = () => {
+        const last = measure.lastElementChild;
+        return last ? last.offsetTop + last.offsetHeight : 0;
+      };
+
+      measure.innerHTML = "";
+      pages = [];
+      let cur = { items: [] };
+
+      // Đóng trang hiện tại. Nếu cuối trang là tiêu đề thì chuyển tiêu đề sang trang sau.
+      const finish = (nb, nc) => {
+        let next = { b: nb, c: nc };
+        if (cur.items.length > 1) {
+          const last = cur.items[cur.items.length - 1];
+          if (last.k === "chuong" || last.k === "thien") { cur.items.pop(); next = { b: last.bi, c: 0 }; }
+        }
+        while (cur.items.at(-1)?.k === "sep") cur.items.pop();
+        if (cur.items.length) pages.push(cur);
+        measure.innerHTML = "";
+        cur = { items: [] };
+        return next;
+      };
+
+      let b = 0, c = 0;
+      while (b < FLAT.length) {
+        const e = FLAT[b];
+
+        // A short chapter ending can share its page with the next chapter.
+        const startsPart = e.k === "thien" || firstChapters.has(e.id);
+        const startOnNewPage = startsPart || e.k === "chuong" &&
+          (cur.items[0]?.k === "cover" || usedHeight() > pageSize.h * .78);
+        if (startOnNewPage && cur.items.length) { ({ b, c } = finish(b, 0)); continue; }
+
+        if (e.k === "sep" && !cur.items.length) { b++; continue; }
+
+        if (e.k === "p") {
+          const rest = e.text.slice(c);
+          const lab = c === 0 ? e.label : null;
+          const opening = c === 0 && e.chapterOpening;
+          const whole = htmlOf(e, rest, lab, opening, c);
+          if (tryHTML(whole)) { cur.items.push({ k: "p", bi: b, c, chap: e.chap, html: whole }); b++; c = 0; continue; }
+
+          if (e.chap === "t3c31" && e.text.includes("\n") && cur.items.length) {
+            ({ b, c } = finish(b, c));
+            continue;
+          }
+
+          // Không vừa: tìm số từ lớn nhất còn vừa trên trang
+          const toks = rest.match(/\S+\s*/g) || [];
+          const indent = rest.match(/^\s*/)[0];
+          const pre = n => n ? indent + toks.slice(0, n).join("") : "";
+          let lo = 0, hi = toks.length - 1;
+          while (lo < hi) {
+            const mid = (lo + hi + 1) >> 1;
+            if (fitsHTML(htmlOf(e, pre(mid).trimEnd(), lab, opening, c))) lo = mid; else hi = mid - 1;
+          }
+          const titleLength = c === 0 ? numberedTitleLength(e) : 0;
+          if (titleLength && pre(lo).trimEnd().length < titleLength) lo = 0;
+          const following = FLAT[b + 1];
+          const nearChapterEnd = !following || following.chap !== e.chap || following.k === "quiz";
+          if (nearChapterEnd && toks.length - lo <= 16 && cur.items.some(item => item.k === "p")) {
+            // Avoid a mostly empty continuation page when a small line-spacing change is enough.
+            const paragraphs = [...measure.children].filter(node => node.matches(".p"));
+            const candidate = mk(whole);
+            paragraphs.forEach(node => node.classList.add("p-tight"));
+            candidate.classList.add("p-tight");
+            measure.append(candidate);
+            if (fits()) {
+              Array.from(measure.children).forEach((node, index) => {
+                if (node.matches(".p-tight") && cur.items[index]) cur.items[index].html = node.outerHTML;
+              });
+              cur.items.push({ k: "p", bi: b, c, chap: e.chap, html: candidate.outerHTML });
+              b++; c = 0;
+              continue;
+            }
+            candidate.remove();
+            paragraphs.forEach(node => node.classList.remove("p-tight"));
+          }
+          // Prefer a nearby sentence boundary over carrying a short fragment to the next page.
+          if (lo > 0) {
+            const earliestSentenceEnd = Math.max(1, lo - 12);
+            for (let splitAt = lo; splitAt >= earliestSentenceEnd; splitAt--) {
+              const prefix = pre(splitAt).trimEnd();
+              if (prefix.length >= titleLength && /[.!?…]["'”’»)]*$/u.test(prefix) &&
+                  fitsHTML(htmlOf(e, prefix, lab, opening, c))) {
+                lo = splitAt;
+                break;
+              }
+            }
+          }
+          if (lo > 0) {
+            const txt = pre(lo).trimEnd();
+            const h = htmlOf(e, txt, lab, opening, c);
+            tryHTML(h);
+            cur.items.push({ k: "p", bi: b, c, chap: e.chap, html: h });
+            c += pre(lo).length;
+            ({ b, c } = finish(b, c));
+          } else {
+            if (cur.items.length === 0) {
+              // Trang trống mà vẫn không vừa một từ: buộc đặt để tránh lặp vô hạn
+              const h = htmlOf(e, pre(1), lab, opening, c);
+              forceHTML(h);
+              cur.items.push({ k: "p", bi: b, c, chap: e.chap, html: h });
+              c += pre(1).length;
+              if (c >= e.text.length) { b++; c = 0; }
+            }
+            ({ b, c } = finish(b, c));
+          }
+          continue;
+        }
+
+        if (e.k === "tbl" && e.rows.length > 2) {
+          const n = e.rows.length;
+          const from = c || 1;
+          const whole = tblHTML(e.rows, from, n);
+          if (tryHTML(whole)) { cur.items.push({ k: "tbl", bi: b, c: from, chap: e.chap, html: whole }); b++; c = 0; continue; }
+          let lo = 0, hi = n - from;
+          while (lo < hi) {
+            const mid = (lo + hi + 1) >> 1;
+            if (fitsHTML(tblHTML(e.rows, from, from + mid))) lo = mid; else hi = mid - 1;
+          }
+          if (lo > 0) {
+            const h = tblHTML(e.rows, from, from + lo);
+            tryHTML(h);
+            cur.items.push({ k: "tbl", bi: b, c: from, chap: e.chap, html: h });
+            c = from + lo;
+            if (c >= n) { b++; c = 0; }
+            ({ b, c } = finish(b, c));
+          } else {
+            if (cur.items.length === 0) {
+              const h = tblHTML(e.rows, from, from + 1);
+              forceHTML(h);
+              cur.items.push({ k: "tbl", bi: b, c: from, chap: e.chap, html: h });
+              c = from + 1;
+              if (c >= n) { b++; c = 0; }
+            }
+            ({ b, c } = finish(b, c));
+          }
+          continue;
+        }
+
+        const html = htmlOf(e);
+        const item = { k: e.k, bi: b, c: 0, chap: e.chap, html };
+        if (tryHTML(html)) { cur.items.push(item); b++; continue; }
+        if (["image", "gallery", "video"].includes(e.media?.type) && usedHeight() < pageSize.h * .72) {
+          const paragraphs = Array.from(measure.children)
+            .map((node, index) => ({ node, index }))
+            .filter(({ node }) => node.matches(".p"));
+          if (paragraphs.length) {
+            paragraphs.forEach(({ node }) => node.classList.add("p-fit-media"));
+            const figure = mk(html);
+            figure.classList.add("media-fit-page");
+            measure.append(figure);
+            if (fits()) {
+              paragraphs.forEach(({ node, index }) => { cur.items[index].html = node.outerHTML; });
+              cur.items.push({ ...item, html: figure.outerHTML });
+              b++;
+              continue;
+            }
+            figure.remove();
+            paragraphs.forEach(({ node }) => node.classList.remove("p-fit-media"));
+          }
+        }
+        if (cur.items.length === 0) { forceHTML(html); cur.items.push(item); b++; continue; }
+        ({ b, c } = finish(b, 0));
+      }
+      while (cur.items.at(-1)?.k === "sep") cur.items.pop();
+      if (cur.items.length) pages.push(cur);
+      measure.innerHTML = "";
+
+      // Index each text fragment by its original manuscript offsets.
+      pageOfBi = {};
+      positionsByBi = new Map();
+      let lastChap = "tua";
+      pages.forEach((pg, i) => {
+        pg.start = { b: pg.items[0].bi, c: pg.items[0].c || 0 };
+        pg.chap = pg.items[pg.items.length - 1].chap || lastChap;
+        const lastItem = pg.items.at(-1);
+        pg.continuesProse = lastItem.k === "p" && pages[i + 1]?.items[0].chap === lastItem.chap;
+        lastChap = pg.chap;
+        for (const item of pg.items) {
+          if (pageOfBi[item.bi] === undefined) pageOfBi[item.bi] = i;
+          if (!positionsByBi.has(item.bi)) positionsByBi.set(item.bi, []);
+          positionsByBi.get(item.bi).push({ c: item.c || 0, page: i });
+        }
+      });
+    }
+
+    function pageIndexOf(pos) {
+      const positions = positionsByBi.get(pos.b);
+      if (positions) return (positions.findLast(position => position.c <= pos.c) || positions[0]).page;
+      let idx = 0;
+      for (let i = 0; i < pages.length; i++) {
+        const s = pages[i].start;
+        if (s.b < pos.b || (s.b === pos.b && s.c <= pos.c)) idx = i; else break;
+      }
+      return idx;
+    }
+
+    /* ---------- 3. Hiển thị ---------- */
+    let perSpread = 2;
+    let spread = 0;
+    let spreadFocus = null;
+    let curStart = { b: 0, c: 0 };
+    const firstReadingPosition = { b: EMBED ? ID_BI.t1c1 : 0, c: 0 };
+    let readingAnchor = null;
+    let readerVisible = !EMBED;
+    let pageTurn = null;
+    let noteChap = null;
+
+    // On wide screens the cover sits alone, followed by even–odd facing pages.
+    const spreadStart = opening => opening * perSpread - (perSpread === 2 ? 1 : 0);
+    const spreadOfPage = index => Math.floor((index + (perSpread === 2 ? 1 : 0)) / perSpread);
+    const spreadCount = () => Math.max(1, spreadOfPage(pages.length - 1) + 1);
+
+    function pageEl(id) { return $("#" + id + " .page-text"); }
+
+    const readerSpeak = $("#readerSpeak");
+    const speechSupported = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+    let speechUtterance = null;
+
+    function setSpeechState(active) {
+      const label = active ? "Dừng đọc" : "Đọc nội dung đang hiển thị";
+      readerSpeak.setAttribute("aria-pressed", String(active));
+      readerSpeak.setAttribute("aria-label", label);
+      readerSpeak.title = label;
+    }
+
+    function stopReading() {
+      if (!speechUtterance) return;
+      speechUtterance = null;
+      window.speechSynthesis.cancel();
+      setSpeechState(false);
+    }
+
+    function readCurrentSpread() {
+      const text = ["pgL", "pgR"].map(id => {
+        const page = pageEl(id).querySelector(".reader-page-content");
+        if (!page) return "";
+        const copy = page.cloneNode(true);
+        copy.querySelectorAll("button, input, audio, video, [aria-hidden='true']").forEach(node => node.remove());
+        return (copy.innerText || copy.textContent).replace(/\s+/g, " ").trim();
+      }).filter(Boolean).join(". ");
+      if (!text) {
+        console.warn("Trang đang mở không có nội dung văn bản để đọc.");
+        return;
+      }
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "vi-VN";
+      const vietnameseVoice = window.speechSynthesis.getVoices()
+        .find(voice => /^vi(?:-|$)/i.test(voice.lang));
+      if (vietnameseVoice) utterance.voice = vietnameseVoice;
+      utterance.onend = () => {
+        if (speechUtterance !== utterance) return;
+        speechUtterance = null;
+        setSpeechState(false);
+      };
+      utterance.onerror = event => {
+        if (speechUtterance !== utterance) return;
+        speechUtterance = null;
+        setSpeechState(false);
+        if (event.error !== "canceled") console.error("Không thể đọc nội dung trang.", event.error);
+      };
+      speechUtterance = utterance;
+      setSpeechState(true);
+      try {
+        window.speechSynthesis.speak(utterance);
+      } catch (error) {
+        speechUtterance = null;
+        setSpeechState(false);
+        console.error("Không thể phát giọng đọc.", error);
+      }
+    }
+
+    if (speechSupported) {
+      readerSpeak.addEventListener("click", () => {
+        if (speechUtterance) stopReading();
+        else readCurrentSpread();
+      });
+    } else {
+      readerSpeak.disabled = true;
+      readerSpeak.title = "Trình duyệt này không hỗ trợ đọc văn bản";
+      readerSpeak.setAttribute("aria-label", readerSpeak.title);
+    }
+
+    const renderedPages = new WeakMap();
+
+    function fitPage(content) {
+      const scale = Math.min(content.clientWidth / pageSize.w, content.clientHeight / pageSize.h);
+      if (scale <= 0) return;
+      if (content.style.getPropertyValue("--page-scale") !== String(scale)) {
+        content.style.setProperty("--page-scale", scale);
+      }
+      balancePageText(content, scale);
+    }
+
+    function balancePageText(content, scale) {
+      const canvas = content.firstElementChild;
+      if (!canvas?.classList.contains("has-text-regions")) return;
+      const size = document.body.style.getPropertyValue("--display-font-size");
+      const inset = Number(canvas.dataset.balanceInset || 0);
+      for (const region of canvas.querySelectorAll(".reader-text-region")) {
+        const next = region.nextElementSibling;
+        const chapterEnding = !next && !canvas.classList.contains("continues-prose");
+        if (chapterEnding && !inset) continue;
+        const limit = next ? next.offsetTop - 12 : content.clientHeight / scale - inset - 8;
+        const room = limit - region.offsetTop;
+        const layoutKey = room + ":" + size;
+        if (region.dataset.bottomLayout === layoutKey) continue;
+        region.dataset.bottomLayout = layoutKey;
+        region.style.removeProperty("--tail-leading");
+        const height = region.offsetHeight;
+        const gap = room - height;
+        if (gap * scale <= 24) continue;
+
+        // Distribute part of the empty space without moving neighboring blocks.
+        region.style.setProperty("--tail-leading", "1px");
+        const lines = region.offsetHeight - height;
+        const increase = lines > 0 ? Math.min(chapterEnding ? 4 : 7, gap * .65 / lines) : 0;
+        region.style.setProperty("--tail-leading", increase + "px");
+      }
+    }
+
+    function mountPage(content, page, turning = false) {
+      content.replaceChildren();
+      if (!page) return;
+
+      const canvas = document.createElement("div");
+      canvas.className = "reader-page-content";
+      if (page.items.some(item => item.html.includes('data-media="kb116"') || item.html.includes('data-chapter-start="t3c41"'))) {
+        canvas.classList.add("an-trau-page");
+      }
+      canvas.innerHTML = page.items.map(item => item.html).join("");
+      content.append(canvas);
+      fitPage(content);
+      const blocks = Array.from(canvas.children, (node, index) => {
+        node.dataset.readerRow = index;
+        return { node, isMedia: node.matches(".book-media, .cover"), top: node.offsetTop };
+      });
+
+      // Balance an unusually short leaf at the largest font, without moving its page break.
+      // The two facing photo pairs keep their shared upper edge.
+      const keepTop = canvas.querySelector(".cover, [data-media='m17'], [data-media='kb55'], [data-media='kb116'], [data-media='kb117']");
+      if (!keepTop && blocks.length) {
+        const end = Math.max(...blocks.map(({ node, top }) => top + node.offsetHeight));
+        const unused = pageSize.h - end;
+        if (unused >= 150) {
+          const inset = Math.min(64, Math.floor(unused * .32));
+          canvas.dataset.balanceInset = inset;
+          canvas.style.setProperty("--page-balance-inset", inset + "px");
+        }
+      }
+
+      // Each media slot and adjoining text group keeps its position at every font size.
+      for (let index = 0; index < blocks.length;) {
+        const block = blocks[index];
+        if (block.isMedia) {
+          block.node.style.setProperty("--original-top", block.top + "px");
+          index++;
+          continue;
+        }
+        const followingMedia = blocks.findIndex((item, i) => i > index && item.isMedia);
+        const end = followingMedia < 0 ? blocks.length : followingMedia;
+        const region = document.createElement("div");
+        region.className = "reader-text-region";
+        region.style.setProperty("--original-top", block.top + "px");
+        canvas.insertBefore(region, block.node);
+        for (; index < end; index++) region.append(blocks[index].node);
+      }
+
+      canvas.classList.add("has-text-regions");
+      if (page.continuesProse) canvas.classList.add("continues-prose");
+      fitPage(content);
+      prepareMedia(canvas, turning);
+      highlighter.refresh(canvas);
+    }
+
+    function fillPage(id, pg, number) {
+      const el = pageEl(id);
+      if (renderedPages.get(el) !== pg) {
+        el.querySelectorAll("audio, video").forEach(player => player.pause());
+        mountPage(el, pg);
+        renderedPages.set(el, pg);
+      }
+      const label = $("#" + id + " .num");
+      const text = pg ? String(number) : "";
+      if (label.textContent !== text) label.textContent = text;
+    }
+
+    function clearPageTurn() {
+      if (!pageTurn) return;
+      const { leaf, animation } = pageTurn;
+      pageTurn = null;
+      animation.cancel();
+      leaf.remove();
+    }
+
+    function render(s, preferredPage, anchor = null) {
+      if (!pages.length) return;
+      stopReading();
+      clearPageTurn();
+      spread = Math.max(0, Math.min(s, spreadCount() - 1));
+      const first = spreadStart(spread);
+      bookEl.classList.toggle("cover-opening", perSpread === 2 && spread === 0);
+      if (perSpread === 2) {
+        fillPage("pgL", pages[first], first + 1);
+        fillPage("pgR", pages[first + 1], first + 2);
+      } else {
+        fillPage("pgR", pages[first], first + 1);
+        fillPage("pgL", null);
+      }
+      spreadFocus = Number.isInteger(preferredPage) ? preferredPage : null;
+      readingAnchor = anchor;
+      updateUI();
+      highlighter.update();
+    }
+
+    function updateUI() {
+      const start = spreadStart(spread);
+      const first = Math.max(0, start);
+      const last = Math.min(pages.length - 1, start + perSpread - 1);
+      const chosenPage = spreadFocus !== null && spreadFocus >= first && spreadFocus <= last ? spreadFocus : null;
+      curStart = pages[chosenPage ?? first]?.start || { b: 0, c: 0 };
+
+      const pct = Math.round(((first + 1) / pages.length) * 100);
+      $("#pctText").textContent = "Đã đọc " + pct + "%";
+      $("#pctBar").style.width = pct + "%";
+
+      const lastSpread = spreadCount() - 1;
+      updatePaperStacks(spread);
+      const sc = $("#scrub");
+      sc.max = lastSpread; sc.value = spread;
+      $("#pageinfo").textContent = first !== last
+        ? `Trang ${first + 1}–${last + 1} / ${pages.length}`
+        : `Trang ${first + 1} / ${pages.length}`;
+
+      $("#prev").disabled = spread === 0;
+      $("#next").disabled = spread >= spreadCount() - 1;
+      $("#first").disabled = spread === 0;
+      $("#last").disabled = spread >= spreadCount() - 1;
+      document.querySelectorAll("#book button[data-go='-1']").forEach(x => x.disabled = spread === 0);
+      document.querySelectorAll("#book button[data-go='1']").forEach(x => x.disabled = spread >= spreadCount() - 1);
+
+      const chap = pages[chosenPage ?? last]?.chap || null;
+      document.body.dataset.readerChapter = chap || "";
+      for (const control of document.querySelectorAll("[data-reader-command]")) {
+        control.disabled = document.getElementById(control.dataset.readerCommand).disabled;
+      }
+      updateFontControls();
+      if (chap !== activeChap) {
+        activeChap = chap;
+        renderMedia(chap);
+        document.querySelectorAll("#toc .chap").forEach(li => li.classList.toggle("active", li.dataset.id === chap));
+        const active = document.querySelector("#toc .chap.active");
+        if (active) active.scrollIntoView({ block: "nearest" });
+        loadNote(chap);
+      }
+
+      const bmKey = bmKeyOf(curStart);
+      const bmOn = getBookmarks().includes(bmKey);
+      $("#bookmark").classList.toggle("on", bmOn);
+      const bookmarkLabel = bmOn ? "Bỏ đánh dấu trang" : "Đánh dấu trang";
+      $("#bookmark").setAttribute("aria-pressed", String(bmOn));
+      $("#bookmark").setAttribute("aria-label", bookmarkLabel);
+      $("#bookmark").title = bookmarkLabel;
+      $('[data-reader-command="bookmark"]').textContent = bookmarkLabel;
+
+      saveReaderPosition();
+    }
+
+    function saveReaderPosition() {
+      if (!readerVisible) return;
+      try { localStorage.setItem("vnpt-doc-pos-multimedia", JSON.stringify(readingAnchor || curStart)); } catch (_) {}
+    }
+
+    function loadReaderPosition() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("vnpt-doc-pos-multimedia") || "null");
+        if (saved && Number.isInteger(saved.b) && FLAT[saved.b] && Number.isInteger(saved.c) && saved.c >= 0) return saved;
+        const previous = JSON.parse(localStorage.getItem("vnpt-doc-pos") || "null");
+        return previous ? legacyPosition(previous) : null;
+      } catch (_) { return null; }
+    }
+
+    function rememberReadingBlock(target) {
+      const content = target.closest("#sheet .half .page-text");
+      if (!content || pageTurn || target.closest(".leaf")) return;
+      const page = renderedPages.get(content);
+      if (!page) return;
+      const block = target.closest("[data-reader-row]");
+      const item = page.items[block?.dataset.readerRow];
+      if (!item) return;
+      readingAnchor = { b: item.bi, c: item.c || 0 };
+      saveReaderPosition();
+    }
+
+    function anchorForLayout() {
+      if (pageTurn) return pages[Math.max(0, spreadStart(pageTurn.target))]?.start || curStart;
+      if (readingAnchor && !["thien", "chuong"].includes(FLAT[readingAnchor.b]?.k)) return readingAnchor;
+      const start = spreadStart(spread);
+      const first = Math.max(0, start);
+      const preferred = spreadFocus ?? first;
+      const candidates = [pages[preferred], ...pages.slice(first, start + perSpread).filter((_, i) => first + i !== preferred)];
+      for (const page of candidates) {
+        if (!page || page.chap !== pages[preferred]?.chap) continue;
+        const image = page.items.find(item => ["image", "gallery"].includes(FLAT[item.bi]?.media?.type));
+        if (image) return { b: image.bi, c: 0 };
+      }
+      return readingAnchor || curStart;
+    }
+
+    function relayout(repaginate = false) {
+      if (videoPresentation() || playingBookVideo()) {
+        relayoutPending = true;
+        forceRelayoutPending ||= repaginate;
+        return;
+      }
+      relayoutPending = false;
+      forceRelayoutPending = false;
+      const anchor = videoAnchor?.isConnected ? videoAnchor : null;
+      const videoIndex = anchor ? Number(anchor.dataset.videoEntry) : null;
+      const time = anchor?.currentTime || 0;
+      const keep = anchor ? { b: videoIndex, c: 0 } : anchorForLayout();
+      document.body.classList.toggle("single", singleMQ.matches);
+      perSpread = singleMQ.matches ? 1 : 2;
+      if (repaginate) paginate();
+      fitPage(pageEl("pgL"));
+      fitPage(pageEl("pgR"));
+      const index = pageIndexOf(keep);
+      render(spreadOfPage(index), index, keep);
+      videoAnchor = null;
+      if (anchor && time > 0) {
+        const replacement = bookEl.querySelector(`video[data-video-entry="${videoIndex}"]`);
+        if (replacement?.readyState) replacement.currentTime = time;
+        else if (replacement) {
+          replacement.addEventListener("loadedmetadata", () => { replacement.currentTime = time; }, { once: true });
+          replacement.preload = "metadata";
+        }
+      }
+    }
+
+    /* ---------- 4. Lật trang ---------- */
+    const turnTiming = { duration: 460, easing: "cubic-bezier(.33,.12,.29,1)", fill: "both" };
+
+    function updatePaperStacks(opening) {
+      const lastOpening = spreadCount() - 1;
+      bookEl.style.setProperty("--pages-left", lastOpening ? opening / lastOpening : 0);
+    }
+
+    function pageNode(pg, number, isLeft) {
+      const paper = document.createElement("div");
+      paper.className = "page " + (isLeft ? "turn-page-left" : "turn-page-right");
+      const content = document.createElement("div");
+      content.className = "page-text";
+
+      const footer = $(isLeft ? "#pgL .page-foot" : "#pgR .page-foot").cloneNode(true);
+      footer.querySelector(".num").textContent = pg ? String(number) : "";
+      paper.append(content, footer);
+      return paper;
+    }
+
+    function go(delta) {
+      if (videoPresentation()) return;
+      const target = (pageTurn?.target ?? spread) + delta;
+      if (target < 0 || target >= spreadCount()) return;
+      stopReading();
+      if (pageTurn) render(pageTurn.target);
+      if (perSpread === 1 || spread === 0 || target === 0 || reduceMotion || !Element.prototype.animate) {
+        render(target);
+        return;
+      }
+
+      const forward = delta > 0;
+      const openingSide = forward ? 1 : 0;
+      const source = spreadStart(spread) + openingSide;
+      const exposed = spreadStart(target) + openingSide;
+      const reverse = spreadStart(target) + 1 - openingSide;
+      const leaf = document.createElement("div");
+      const front = document.createElement("div");
+      const back = document.createElement("div");
+      leaf.className = "leaf " + (forward ? "fwd" : "bwd");
+      leaf.inert = true;
+      leaf.setAttribute("aria-hidden", "true");
+      front.className = "face front";
+      back.className = "face back";
+      front.appendChild(pageNode(pages[source], source + 1, !forward));
+      back.appendChild(pageNode(pages[reverse], reverse + 1, forward));
+      leaf.append(front, back);
+      $("#sheet").appendChild(leaf);
+      mountPage(front.querySelector(".page-text"), pages[source], true);
+      mountPage(back.querySelector(".page-text"), pages[reverse], true);
+
+      // The next sheet is already under the one being lifted.
+      fillPage(forward ? "pgR" : "pgL", pages[exposed], exposed + 1);
+      const animation = leaf.animate(
+        [{ transform: "rotateY(0deg)" }, { transform: forward ? "rotateY(-180deg)" : "rotateY(180deg)" }],
+        turnTiming
+      );
+      pageTurn = { target, leaf, animation };
+      updatePaperStacks(target);
+      animation.finished.then(() => {
+        if (pageTurn?.animation === animation) render(target);
+      }, () => {});
+    }
+
+    /* ---------- 5. Mục lục ---------- */
+    function buildToc() {
+      const ul = $("#toc");
+      ul.innerHTML = "";
+      const add = (html, cls, bi, id) => {
+        const li = document.createElement("li");
+        li.className = cls; li.innerHTML = html; li.dataset.bi = bi;
+        if (id) li.dataset.id = id;
+        li.addEventListener("click", () => { jumpTo(bi); closePanels(); });
+        ul.appendChild(li);
+      };
+      add("Lời tựa", "chap", ID_BI.tua, "tua");
+      PARTS_INDEX.forEach(p => {
+        add(`${esc(p.title)}<small>${esc(p.sub || "")}</small>`, "part", p.bi);
+        p.chuong.forEach(c => add(`${esc(c.num)}. ${esc(c.title)}`, "chap", c.bi, c.id));
+        if (p.quiz) add("Ôn tập cuối thiên", "chap quiz-link", p.quiz.bi, p.quiz.id);
+      });
+    }
+
+    function jumpTo(bi, offset = 0) {
+      const pos = { b: bi, c: offset };
+      const idx = pageIndexOf(pos);
+      render(spreadOfPage(idx), idx, pos);
+    }
+
+    /* ---------- 6. Ghi chú & đánh dấu ---------- */
+    const noteField = $("#note");
+    const eraseNote = $("#eraseNote");
+    const noteStatus = $("#noteStatus");
+
+    function saveNote() {
+      eraseNote.disabled = !noteChap || !noteField.value.trim();
+      if (!noteChap) return false;
+      try {
+        if (noteField.value.trim()) localStorage.setItem("vnpt-note-" + noteChap, noteField.value);
+        else localStorage.removeItem("vnpt-note-" + noteChap);
+        noteStatus.textContent = "";
+        return true;
+      } catch (error) {
+        console.error("Không thể lưu ghi chú của chương.", error);
+        noteStatus.textContent = "Không lưu được ghi chú. Hãy kiểm tra quyền lưu trữ của trình duyệt.";
+        return false;
+      }
+    }
+
+    function loadNote(chap) {
+      if (chap === noteChap) return;
+      noteChap = chap;
+      noteField.disabled = !chap;
+      noteField.value = "";
+      noteStatus.textContent = "";
+      if (chap) {
+        try {
+          noteField.value = localStorage.getItem("vnpt-note-" + chap) || "";
+        } catch (error) {
+          console.error("Không thể đọc ghi chú của chương.", error);
+          noteStatus.textContent = "Không tải được ghi chú. Hãy kiểm tra quyền lưu trữ của trình duyệt.";
+        }
+      }
+      eraseNote.disabled = !chap || !noteField.value.trim();
+      const title = chap && FLAT[ID_BI[chap]];
+      $("#noteFor").textContent = title ? (title.num ? title.num + ". " : "") + title.title : "Chọn một chương để ghi chú";
+    }
+
+    function addSelectionToNote(text, runKeys) {
+      const firstBlock = Number(runKeys[0]?.split(":")[0]);
+      const chapter = FLAT[firstBlock]?.chap || noteChap || document.body.dataset.readerChapter;
+      if (!chapter) {
+        noteStatus.textContent = "Chưa xác định được chương để lưu ghi chú.";
+        return false;
+      }
+      if (chapter !== noteChap) loadNote(chapter);
+      const existing = noteField.value.trimEnd();
+      const quote = `“${text}”`;
+      noteField.value = existing ? `${existing}\n\n${quote}\nGhi chú: ` : `${quote}\nGhi chú: `;
+      const saved = saveNote();
+
+      const noteGroup = $("#sideUtil .tool-group:last-of-type");
+      if ($("#btnUtil").getAttribute("aria-expanded") !== "true") togglePanel("sideUtil");
+      noteGroup.open = true;
+      noteField.focus({ preventScroll: true });
+      noteField.setSelectionRange(noteField.value.length, noteField.value.length);
+      if (saved) noteStatus.textContent = "Đã thêm trích dẫn vào ghi chú của chương.";
+      return true;
+    }
+
+    noteField.addEventListener("input", saveNote);
+    eraseNote.addEventListener("click", () => {
+      noteField.value = "";
+      saveNote();
+      noteField.focus();
+    });
+
+    function getBookmarks() {
+      try {
+        const saved = localStorage.getItem("vnpt-bookmarks-multimedia");
+        if (saved !== null) return JSON.parse(saved);
+        const previous = JSON.parse(localStorage.getItem("vnpt-bookmarks") || "[]");
+        return previous.map(key => {
+          const [b, c] = key.split(":").map(Number);
+          return legacyPosition({ b, c });
+        }).filter(Boolean).map(bmKeyOf);
+      } catch (_) { return []; }
+    }
+    const bmKeyOf = p => p.b + ":" + p.c;
+    $("#bookmark").addEventListener("click", () => {
+      const list = getBookmarks();
+      const key = bmKeyOf(curStart);
+      const i = list.indexOf(key);
+      if (i >= 0) list.splice(i, 1); else list.push(key);
+      try { localStorage.setItem("vnpt-bookmarks-multimedia", JSON.stringify(list)); } catch (_) {}
+      renderBookmarks();
+      updateUI();
+    });
+
+    /* ---------- 7. Tìm kiếm ---------- */
+    const qEl = $("#q"), resEl = $("#results");
+    let searchTimer = null;
+    qEl.addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(doSearch, 220); });
+    qEl.addEventListener("keydown", e => { if (e.key === "Escape") { resEl.classList.remove("show"); qEl.blur(); } });
+    document.addEventListener("click", e => { if (!e.target.closest(".search")) resEl.classList.remove("show"); });
+
+    function doSearch() {
+      const q = norm(modernize(qEl.value.trim()));
+      resEl.innerHTML = "";
+      if (q.length < 2) { resEl.classList.remove("show"); return; }
+      let n = 0;
+      for (const e of FLAT) {
+        if (e.k !== "p") continue;
+        const displayed = modernize(e.text);
+        let idx = norm(displayed).indexOf(q);
+        if (idx < 0 && norm(e.text).includes(q)) idx = 0;
+        if (idx < 0) continue;
+        n++;
+        const snip = displayed.slice(Math.max(0, idx - 40), idx + 90);
+        const btn = document.createElement("button");
+        const section = FLAT[ID_BI[e.chap]];
+        const heading = section ? (section.num ? section.num + ". " : "") + section.title : "";
+        btn.innerHTML = `<b>${esc(heading)}</b><br>…${esc(snip)}…`;
+        btn.addEventListener("click", () => {
+          jumpTo(e.bi);
+          resEl.classList.remove("show");
+          qEl.value = "";
+          closePanels();
+        });
+        resEl.appendChild(btn);
+        if (n >= 30) break;
+      }
+      if (!n) resEl.innerHTML = `<div class="none">Không tìm thấy “${esc(qEl.value)}”.</div>`;
+      resEl.classList.add("show");
+    }
+
+    /* ---------- 8. Điều khiển ---------- */
+    $("#next").addEventListener("click", () => go(1));
+    $("#prev").addEventListener("click", () => go(-1));
+    document.querySelectorAll("#book button[data-go]").forEach(b => b.addEventListener("click", () => go(+b.dataset.go)));
+    $("#first").addEventListener("click", () => { render(0); });
+    $("#last").addEventListener("click", () => { render(spreadCount() - 1); });
+    $("#scrub").addEventListener("input", e => { render(+e.target.value); });
+
+    let readerFontSize = null;
+    try {
+      const saved = +localStorage.getItem("vnpt-reader-font-size");
+      if (Number.isInteger(saved) && saved >= FONT_STEPS[0]) readerFontSize = Math.min(saved, FONT_STEPS.at(-1));
+    } catch (_) {}
+    function updateFontControls() {
+      const size = readerFontSize ?? DEFAULT_READER_FONT_SIZE;
+      document.body.style.setProperty("--display-font-size", size + "px");
+      fitPage(pageEl("pgL"));
+      fitPage(pageEl("pgR"));
+      $("#fontDown").disabled = size === FONT_STEPS[0];
+      $("#fontUp").disabled = size === FONT_STEPS.at(-1);
+      document.querySelectorAll('[data-reader-command="fontDown"], [data-reader-command="fontUp"]').forEach(control => {
+        control.disabled = document.getElementById(control.dataset.readerCommand).disabled;
+      });
+      $("#readerFontLabel").textContent = size + " px";
+    }
+
+    function changeFont(step) {
+      const current = readerFontSize ?? DEFAULT_READER_FONT_SIZE;
+      const next = FONT_STEPS[FONT_STEPS.indexOf(current) + step];
+      if (!next) return;
+      readerFontSize = next;
+      try { localStorage.setItem("vnpt-reader-font-size", next); } catch (_) {}
+      updateFontControls();
+    }
+    $("#fontUp").addEventListener("click", () => changeFont(1));
+    $("#fontDown").addEventListener("click", () => changeFont(-1));
+
+    const readerSettings = {};
+    const settingInputs = [...document.querySelectorAll("[data-reader-setting]")];
+    try { Object.assign(readerSettings, JSON.parse(localStorage.getItem("vnpt-reader-settings") || "{}")); } catch (_) {}
+
+    function applyReaderSettings(save = false) {
+      const defaults = { type: "serif", ink: "auto", paper: "original" };
+      if (!readerSettings.paper) {
+        try { if (localStorage.getItem("vnpt-night") === "1") defaults.paper = "night"; } catch (_) {}
+      }
+      for (const field of settingInputs) {
+        const name = field.dataset.readerSetting;
+        const desired = readerSettings[name];
+        field.value = [...field.options].some(item => item.value === desired) ? desired : defaults[name];
+        document.body.setAttribute("data-reader-" + name, field.value);
+      }
+      const night = document.body.dataset.readerPaper === "night";
+      document.body.classList.toggle("night", night);
+      syncNight(night);
+      if (save) try { localStorage.setItem("vnpt-reader-settings", JSON.stringify(readerSettings)); } catch (_) {}
+    }
+
+    for (const field of settingInputs) {
+      field.addEventListener("change", () => {
+        readerSettings[field.dataset.readerSetting] = field.value;
+        applyReaderSettings(true);
+        if (field.dataset.readerSetting === "type" && isReady) relayout(true);
+      });
+    }
+    $("#night").addEventListener("click", () => {
+      readerSettings.paper = document.body.classList.contains("night") ? "original" : "night";
+      applyReaderSettings(true);
+    });
+
+    document.querySelectorAll("[data-reader-command]").forEach(button => {
+      button.addEventListener("click", () => document.getElementById(button.dataset.readerCommand).click());
+    });
+
+    const fullscreenControl = $("#readerFullscreen");
+    const fullscreenRoot = document.documentElement;
+    function showFullscreenState() {
+      const active = document.fullscreenElement === fullscreenRoot || document.body.classList.contains("reader-full-view");
+      fullscreenControl.setAttribute("aria-pressed", String(active));
+      const label = active ? "Thoát toàn màn hình" : "Toàn màn hình";
+      fullscreenControl.setAttribute("aria-label", label);
+      fullscreenControl.title = label;
+    }
+    async function exitReaderFullscreen() {
+      if (document.fullscreenElement === fullscreenRoot) {
+        try { await document.exitFullscreen(); } catch (_) {}
+      }
+      document.body.classList.remove("reader-full-view");
+      showFullscreenState();
+      syncPanels();
+      scheduleRelayout();
+    }
+    fullscreenControl.addEventListener("click", async () => {
+      if (document.fullscreenElement === fullscreenRoot || document.body.classList.contains("reader-full-view")) {
+        await exitReaderFullscreen();
+        return;
+      }
+      if (fullscreenRoot.requestFullscreen) {
+        try { await fullscreenRoot.requestFullscreen(); } catch (_) {}
+      }
+      document.body.classList.add("reader-full-view");
+      closePanels();
+      showFullscreenState();
+      scheduleRelayout();
+    });
+    document.addEventListener("fullscreenchange", () => {
+      const player = videoPresentation();
+      if (player) {
+        videoAnchor = player;
+        touchX = null;
+      }
+      if (document.fullscreenElement !== fullscreenRoot && !player && document.fullscreenEnabled) {
+        document.body.classList.remove("reader-full-view");
+        syncPanels();
+      }
+      showFullscreenState();
+      scheduleRelayout();
+    });
+
+    if (EMBED) {
+      const closeReader = () => {
+        if (window.parent !== window) {
+          exitReaderFullscreen();
+          window.parent.postMessage({ type: "close-reader" }, "*");
+        }
+      };
+      $("#embedClose").addEventListener("click", closeReader);
+      document.addEventListener("keydown", e => {
+        if (e.key !== "Escape" || videoPresentation() || document.querySelector("dialog[open]")) return;
+        if (document.fullscreenElement === fullscreenRoot || document.body.classList.contains("reader-full-view")) {
+          exitReaderFullscreen();
+          return;
+        }
+        closeReader();
+      });
+    }
+
+    document.addEventListener("keydown", e => {
+      if (videoPresentation() || document.querySelector("dialog[open]") || ["INPUT", "TEXTAREA", "VIDEO", "AUDIO", "SELECT"].includes(e.target.tagName)) return;
+      const direction = ["ArrowRight", "PageDown"].includes(e.key) ? 1
+        : ["ArrowLeft", "PageUp"].includes(e.key) ? -1 : 0;
+      if (!direction) return;
+      e.preventDefault();
+      if (!e.repeat || !pageTurn) go(direction);
+    });
+
+    // Vuốt trên điện thoại
+    let touchX = null;
+    const bookEl = $("#book");
+    bookEl.addEventListener("pointerdown", event => rememberReadingBlock(event.target));
+    bookEl.addEventListener("focusin", event => rememberReadingBlock(event.target));
+    const highlighter = window.VNPT_HIGHLIGHTS(bookEl, $("#startHighlight"), $("#eraseHighlight"), closePanels, addSelectionToNote);
+    bookEl.style.setProperty("--turn-duration", turnTiming.duration + "ms");
+    bookEl.style.setProperty("--turn-easing", turnTiming.easing);
+    bookEl.addEventListener("touchstart", e => {
+      touchX = document.body.classList.contains("highlight-mode") || e.target.closest(".media-gallery, audio, video, button") ? null : e.touches[0].clientX;
+    }, { passive: true });
+    bookEl.addEventListener("touchend", e => {
+      if (touchX === null) return;
+      if (videoPresentation() || e.target.closest("video, audio")) {
+        touchX = null;
+        return;
+      }
+      const dx = e.changedTouches[0].clientX - touchX;
+      touchX = null;
+      if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
+    });
+
+    bookEl.addEventListener("touchcancel", () => { touchX = null; });
+
+    // Panel trên màn hình nhỏ
+    function closePanels() {
+      document.querySelectorAll(".side").forEach(side => side.classList.remove("open"));
+      syncPanels();
+    }
+    let activeChap;
+
+
+    function syncNight(on) {
+      $("#night").setAttribute("aria-pressed", String(on));
+      $('[data-reader-command="night"]').setAttribute("aria-pressed", String(on));
+    }
+
+    function renderBookmarks() {
+      const ul = $("#bmList");
+      ul.innerHTML = "";
+      const list = getBookmarks();
+      if (!list.length) { ul.innerHTML = '<li><em>Chưa có trang nào được đánh dấu.</em></li>'; return; }
+      list.forEach(key => {
+        const [b, c] = key.split(":").map(Number);
+        const e = FLAT[b];
+        if (!e) return;
+        const owner = e.chap && ID_BI[e.chap] !== undefined ? FLAT[ID_BI[e.chap]] : null;
+        const title = owner ? (owner.num ? owner.num + ". " : "") + owner.title : "Trang bìa";
+        const li = document.createElement("li");
+        const go = document.createElement("button");
+        go.className = "go";
+        go.textContent = title;
+        go.addEventListener("click", () => { jumpTo(b, c); });
+        const del = document.createElement("button");
+        del.textContent = "✕";
+        del.title = "Bỏ đánh dấu";
+        del.addEventListener("click", () => {
+          const l = getBookmarks().filter(k => k !== key);
+          try { localStorage.setItem("vnpt-bookmarks-multimedia", JSON.stringify(l)); } catch (_) {}
+          renderBookmarks(); updateUI();
+        });
+        li.append(go, del);
+        ul.appendChild(li);
+      });
+    }
+
+    function buildPartReviews() {
+      const choices = PARTS_INDEX.filter(part => part.quiz);
+      $("#partReviews").hidden = !choices.length;
+      for (const part of choices) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "utility-open quiz-shortcut";
+        button.dataset.partQuiz = part.id;
+        button.textContent = part.title.toLocaleLowerCase("vi").replace(/^./u, letter => letter.toLocaleUpperCase("vi"));
+        button.addEventListener("click", () => { closePanels(); openQuiz(part.id); });
+        $("#partReviewList").appendChild(button);
+      }
+    }
+
+    function renderMedia(chap) {
+      const box = $("#mediaList");
+      box.replaceChildren();
+      const items = chapterMedia.get(chap) || [];
+      $("#chapterMedia").hidden = !items.length;
+      for (const entry of items) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = `${mediaLabel(entry.media)} · ${entry.media.caption || entry.media.src}`;
+        button.addEventListener("click", () => { jumpTo(entry.bi); closePanels(); });
+        box.appendChild(button);
+      }
+    }
+
+    function syncMobileButtons() {
+      syncPanels();
+    }
+
+    // Đổi kích thước: phân trang lại, giữ vị trí đang đọc
+    let isReady = false;
+    let resizeTimer = null;
+    let relayoutPending = false;
+    let forceRelayoutPending = false;
+    let webkitVideo = null;
+    let videoAnchor = null;
+    const isBookVideo = element => element instanceof HTMLVideoElement && !!element.closest("#sheet .half");
+    const playingBookVideo = () => [...bookEl.querySelectorAll(".half video")].find(video => !video.paused && !video.ended);
+    function videoPresentation() {
+      if (isBookVideo(document.fullscreenElement)) return document.fullscreenElement;
+      if (webkitVideo?.isConnected) return webkitVideo;
+      return [...bookEl.querySelectorAll(".half video")].find(video => video.webkitDisplayingFullscreen);
+    }
+
+    function scheduleRelayout(force = false) {
+      if (!isReady) return;
+      relayoutPending = true;
+      forceRelayoutPending ||= force === true;
+      fitPage(pageEl("pgL"));
+      fitPage(pageEl("pgR"));
+      clearTimeout(resizeTimer);
+      if (videoPresentation() || playingBookVideo()) return;
+      resizeTimer = setTimeout(() => {
+        if (videoPresentation() || playingBookVideo()) return;
+        const layoutChanged = perSpread !== (singleMQ.matches ? 1 : 2);
+        syncMobileButtons();
+        if (layoutChanged || forceRelayoutPending) relayout(forceRelayoutPending);
+        else {
+          relayoutPending = false;
+          videoAnchor = null;
+        }
+      }, 150);
+    }
+    document.addEventListener("webkitbeginfullscreen", event => {
+      if (!isBookVideo(event.target)) return;
+      webkitVideo = event.target;
+      videoAnchor = event.target;
+      touchX = null;
+      clearTimeout(resizeTimer);
+    }, true);
+    document.addEventListener("webkitendfullscreen", event => {
+      if (event.target !== webkitVideo) return;
+      webkitVideo = null;
+      scheduleRelayout();
+    }, true);
+    for (const type of ["pause", "ended"]) {
+      document.addEventListener(type, event => {
+        if (isBookVideo(event.target) && relayoutPending) scheduleRelayout();
+      }, true);
+    }
+    window.addEventListener("resize", scheduleRelayout);
+    if ("ResizeObserver" in window) {
+      const ro = new ResizeObserver(() => {
+        if (!isReady) return;
+        scheduleRelayout();
+      });
+      ro.observe($("#pgR"));
+      ro.observe($("#pgL"));
+    }
+    singleMQ.addEventListener && singleMQ.addEventListener("change", scheduleRelayout);
+
+    // Sidebar headings fold the scrolls from either layout.
+    const isSmall = () => window.matchMedia("(max-width: 1099px)").matches;
+    const slidePanels = () => isSmall() || document.body.classList.contains("reader-full-view");
+    const panelControls = { sideToc: ["#btnToc", "hide-toc"], sideUtil: ["#btnUtil", "hide-util"] };
+    function syncPanels() {
+      for (const [id, [trigger, hidden]] of Object.entries(panelControls)) {
+        const pane = document.getElementById(id);
+        const visible = slidePanels() ? pane.classList.contains("open") :
+          !document.body.classList.contains(hidden);
+        $(trigger).setAttribute("aria-expanded", String(visible));
+        pane.inert = !visible;
+        pane.setAttribute("aria-hidden", String(!visible));
+      }
+    }
+    function togglePanel(id) {
+      const pane = document.getElementById(id);
+      if (slidePanels()) {
+        const wasOpen = pane.classList.contains("open");
+        closePanels();
+        if (!wasOpen) pane.classList.add("open");
+      } else {
+        document.body.classList.toggle(panelControls[id][1]);
+      }
+      syncPanels();
+    }
+    for (const [id, [trigger]] of Object.entries(panelControls)) {
+      $(trigger).addEventListener("click", () => togglePanel(id));
+    }
+    document.querySelectorAll("[data-fold-panel]").forEach(button => {
+      button.addEventListener("click", () => {
+        const id = button.dataset.foldPanel;
+        const pane = document.getElementById(id);
+        if (pane.classList.contains("panel-folding")) return;
+        $(panelControls[id][0]).focus({ preventScroll: true });
+        pane.classList.add("panel-folding");
+        setTimeout(() => {
+          pane.classList.remove("panel-folding", "open");
+          if (!slidePanels()) document.body.classList.add(panelControls[id][1]);
+          syncPanels();
+        }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 190);
+      });
+    });
+
+    /* ---------- Tư liệu và câu hỏi ---------- */
+    function showGallery(gallery, index, hydrate = true) {
+      const item = mediaEntries.get(gallery.dataset.gallery);
+      const selected = Math.max(0, Math.min(index, item.items.length - 1));
+      const image = item.items[selected];
+      gallerySelection.set(item.key, selected);
+      const picture = gallery.querySelector("img");
+      const { width, height } = pictureSize(image);
+      picture.style.setProperty("--picture-width", width);
+      picture.style.setProperty("--picture-height", height);
+      picture.alt = image.caption;
+      picture.dataset.src = image.src;
+      if (hydrate) picture.src = image.src;
+      gallery.querySelector(".gallery-caption").textContent = image.caption;
+      gallery.querySelector(".gallery-position").textContent = `${selected + 1} / ${item.items.length}`;
+      gallery.querySelector("[data-slide='-1']").disabled = selected === 0;
+      gallery.querySelector("[data-slide='1']").disabled = selected === item.items.length - 1;
+    }
+
+    const protectedPage = target => target instanceof Element &&
+      target.closest("#book .page-text, #mediaDialogBody") &&
+      !target.closest("input, textarea, button, a, [contenteditable]");
+    document.addEventListener("copy", event => {
+      const selection = document.getSelection();
+      if (protectedPage(selection?.anchorNode?.parentElement) || protectedPage(selection?.focusNode?.parentElement)) {
+        event.preventDefault();
+      }
+    });
+    document.addEventListener("contextmenu", event => {
+      if (event.target instanceof Element &&
+          event.target.matches("#book .page-text img, #book video, #book audio, #mediaDialogBody img")) event.preventDefault();
+    });
+    document.addEventListener("dragstart", event => {
+      if (event.target instanceof Element &&
+          event.target.matches("#book .page-text img, #mediaDialogBody img")) event.preventDefault();
+    });
+
+    function prepareMedia(root, turning = false) {
+      root.querySelectorAll("[data-gallery]").forEach(gallery => {
+        showGallery(gallery, gallerySelection.get(gallery.dataset.gallery) ?? 0, false);
+      });
+      root.querySelectorAll("img[data-src]").forEach(image => { image.src = image.dataset.src; });
+      root.querySelectorAll("video[data-poster]").forEach(video => { video.poster = video.dataset.poster; });
+      if (!turning) {
+        root.querySelectorAll("audio[data-src], video[data-src]").forEach(player => { player.src = player.dataset.src; });
+      }
+    }
+
+    document.addEventListener("play", event => {
+      if (!(event.target instanceof HTMLMediaElement)) return;
+      document.querySelectorAll("audio, video").forEach(player => {
+        if (player !== event.target && !player.paused) player.pause();
+      });
+    }, true);
+
+    function openMediaDialog(button) {
+      const dialog = $("#mediaDialog");
+      const transcript = button.dataset.transcript;
+      const entry = mediaEntries.get(transcript || button.dataset.openImage);
+      const body = $("#mediaDialogBody");
+      dialog.classList.toggle("image-dialog", !transcript);
+      $("#mediaDialogTitle").textContent = entry.caption;
+      if (transcript) {
+        body.innerHTML = `<p class="dialog-transcript">${esc(entry.transcript)}</p>`;
+        dialog.showModal();
+        return;
+      }
+
+      const slides = entry.items || [entry];
+      let index = gallerySelection.get(entry.key) ?? 0;
+      const infographic = entry.key === "m4" ? `<details class="infographic-detail">
+        <summary>Khám phá sơ đồ theo từng phần</summary>
+        <details><summary>Các bậc trên</summary><p>Từ cha mẹ trở lên là ông bà (Tổ phụ mẫu), cụ (Tằng tổ phụ mẫu) và kỵ (Cao tổ phụ mẫu). Xa hơn là Cao cao tổ, đến Thủy tổ là cùng.</p></details>
+        <details><summary>Các bậc dưới</summary><p>Dưới mình là con, cháu, chắt, chút (Tôn, Tằng tôn, Huyền tôn), xa hơn gọi chung là Viễn tôn.</p></details>
+        <details><summary>Năm bậc tang phục</summary><ol><li>Đại tang · ba năm</li><li>Cơ niên · một năm</li><li>Đại công · chín tháng</li><li>Tiểu công · năm tháng</li><li>Ti ma · ba tháng</li></ol></details>
+      </details>` : "";
+      body.innerHTML = `<div class="image-tools" aria-label="Điều khiển ảnh">
+        ${slides.length > 1 ? '<button type="button" data-image-step="-1" aria-label="Ảnh trước">‹</button><output class="image-count"></output><button type="button" data-image-step="1" aria-label="Ảnh sau">›</button>' : ''}
+        <button type="button" data-image-zoom="-1" aria-label="Thu nhỏ ảnh">−</button>
+        <button type="button" data-image-fit>Mặc định</button>
+        <button type="button" data-image-zoom="1" aria-label="Phóng to ảnh">+</button>
+        <output class="image-scale" aria-live="polite"></output>
+      </div>
+      <div class="image-viewport" tabindex="0" aria-label="Khung ảnh. Cuộn hoặc kéo để xem khi phóng to."><img draggable="false"></div>
+      <p class="image-description"></p>${infographic}`;
+      const viewport = body.querySelector(".image-viewport");
+      const photo = viewport.querySelector("img");
+      const scaleLabel = body.querySelector(".image-scale");
+      let zoom = 1;
+      let fittedWidth = 1;
+      let drag;
+      function layout(next = zoom, x = viewport.clientWidth / 2, y = viewport.clientHeight / 2) {
+        const previousWidth = photo.clientWidth || fittedWidth;
+        const relativeX = (viewport.scrollLeft + x - photo.offsetLeft) / previousWidth;
+        const relativeY = (viewport.scrollTop + y - photo.offsetTop) / (photo.clientHeight || 1);
+        zoom = Math.max(1, Math.min(5, next));
+        photo.style.width = Math.round(fittedWidth * zoom) + "px";
+        viewport.scrollLeft = photo.offsetLeft + relativeX * photo.clientWidth - x;
+        viewport.scrollTop = photo.offsetTop + relativeY * photo.clientHeight - y;
+        scaleLabel.value = Math.round(zoom * 100) + "%";
+        body.querySelector('[data-image-zoom="-1"]').disabled = zoom === 1;
+        body.querySelector('[data-image-zoom="1"]').disabled = zoom === 5;
+        viewport.classList.toggle("zoomed", photo.clientWidth > viewport.clientWidth || photo.clientHeight > viewport.clientHeight);
+      }
+      function fit() {
+        const ratio = photo.naturalWidth / photo.naturalHeight || 1;
+        fittedWidth = Math.min(viewport.clientWidth, viewport.clientHeight * ratio);
+        layout();
+      }
+      function showSlide() {
+        const slide = slides[index];
+        zoom = 1;
+        photo.alt = slide.caption;
+        photo.src = slide.src;
+        body.querySelector(".image-description").textContent = entry.items ? slide.caption : "";
+        if (entry.items) {
+          body.querySelector(".image-count").value = `${index + 1} / ${slides.length}`;
+          body.querySelector('[data-image-step="-1"]').disabled = index === 0;
+          body.querySelector('[data-image-step="1"]').disabled = index === slides.length - 1;
+        }
+        fit();
+      }
+      photo.addEventListener("load", fit);
+      const observer = new ResizeObserver(fit);
+      observer.observe(viewport);
+      dialog.addEventListener("close", () => observer.disconnect(), { once: true });
+      body.querySelector(".image-tools").addEventListener("click", event => {
+        const control = event.target.closest("button");
+        if (!control) return;
+        if (control.dataset.imageStep) {
+          index += Number(control.dataset.imageStep);
+          showSlide();
+        } else if (control.hasAttribute("data-image-fit")) layout(1);
+        else if (control.dataset.imageZoom) layout(zoom * 1.35 ** Number(control.dataset.imageZoom));
+      });
+      viewport.addEventListener("wheel", event => {
+        if (!event.ctrlKey && !event.metaKey) return;
+        event.preventDefault();
+        const rect = viewport.getBoundingClientRect();
+        layout(zoom * (event.deltaY < 0 ? 1.18 : 1 / 1.18), event.clientX - rect.left, event.clientY - rect.top);
+      }, { passive: false });
+      viewport.addEventListener("pointerdown", event => {
+        if (event.pointerType !== "mouse" || event.button !== 0 || !viewport.classList.contains("zoomed")) return;
+        drag = [event.clientX + viewport.scrollLeft, event.clientY + viewport.scrollTop];
+        viewport.setPointerCapture(event.pointerId);
+      });
+      viewport.addEventListener("pointermove", event => {
+        if (!drag) return;
+        viewport.scrollLeft = drag[0] - event.clientX;
+        viewport.scrollTop = drag[1] - event.clientY;
+      });
+      viewport.addEventListener("lostpointercapture", () => { drag = null; });
+      dialog.showModal();
+      showSlide();
+    }
+
+    const quizAttempts = new Map();
+    let quizPart = null;
+    let quizIndex = 0;
+    let quizAdvanceTimer;
+
+    function advanceQuiz() {
+      const attempt = getAttempt(quizPart);
+      if (attempt.graded || quizCount(attempt) === attempt.selected.length) return;
+      const next = quizIndex < attempt.selected.length - 1 ? quizIndex + 1 :
+        attempt.selected.findIndex(choices => !choices.length);
+      if (next < 0 || next === quizIndex) return;
+      quizIndex = next;
+      renderQuiz(true);
+    }
+
+    function getAttempt(part) {
+      if (!quizAttempts.has(part)) {
+        let saved = null;
+        try { saved = JSON.parse(localStorage.getItem("vnpt-quiz-" + part) || "null"); } catch (_) {}
+        const answers = EXTRAS.quizzes[part].map((question, i) => {
+          const selected = saved?.selected?.[i];
+          return Array.isArray(selected) ? [...new Set(selected.filter(choice => Number.isInteger(choice) && choice >= 0 && choice < question.choices.length))] : [];
+        });
+        quizAttempts.set(part, { selected: answers, graded: !!saved?.graded && answers.every(choice => choice.length) });
+      }
+      return quizAttempts.get(part);
+    }
+
+    function saveAttempt() {
+      try { localStorage.setItem("vnpt-quiz-" + quizPart, JSON.stringify(getAttempt(quizPart))); } catch (_) {}
+    }
+
+    function isCorrect(question, chosen) {
+      return chosen.length === question.answers.length && question.answers.every(choice => chosen.includes(choice));
+    }
+
+    function quizCount(attempt) {
+      return attempt.selected.filter(choices => choices.length).length;
+    }
+
+    function renderQuiz(focusQuestion = false) {
+      const questions = EXTRAS.quizzes[quizPart];
+      const attempt = getAttempt(quizPart);
+      const question = questions[quizIndex];
+      const chosen = attempt.selected[quizIndex];
+      const correct = isCorrect(question, chosen);
+      const score = questions.filter((entry, i) => isCorrect(entry, attempt.selected[i])).length;
+      const choiceType = question.mode === "multiple" ? "checkbox" : "radio";
+      const instructions = question.mode === "multiple" ? "Chọn tất cả đáp án đúng" : question.mode === "boolean" ? "Đúng hay sai?" : "Chọn một đáp án";
+      const choices = question.choices.map((choice, i) => {
+        const answerClass = attempt.graded && question.answers.includes(i) ? " correct-choice"
+          : attempt.graded && chosen.includes(i) ? " incorrect-choice" : "";
+        return `<label class="quiz-option${answerClass}">
+          <input type="${choiceType}" name="quiz-choice" value="${i}" ${chosen.includes(i) ? "checked" : ""} ${attempt.graded ? "disabled" : ""}>
+          <span>${question.mode === "boolean" ? "" : `<b>${String.fromCharCode(65 + i)}.</b> `}${esc(choice)}</span>
+        </label>`;
+      }).join("");
+      const navigator = questions.map((entry, i) => {
+        const flagged = attempt.graded ? isCorrect(entry, attempt.selected[i]) ? "quiz-right" : "quiz-wrong"
+          : attempt.selected[i].length ? "quiz-answered" : "";
+        return `<button type="button" class="${flagged}" data-quiz-index="${i}" aria-current="${i === quizIndex ? "step" : "false"}"
+          aria-label="Câu ${entry.id}${attempt.selected[i].length ? ", đã trả lời" : ""}">${entry.id}</button>`;
+      }).join("");
+      const result = attempt.graded ? `<div class="quiz-feedback ${correct ? "quiz-right" : "quiz-wrong"}">
+        <b>${correct ? "Chính xác!" : "Câu này chưa đúng"}</b>
+        <p>${esc(question.explanation)}</p>
+      </div>` : "";
+      $("#quizDialogBody").innerHTML = `
+        <div class="quiz-progress" id="quizProgress" aria-live="polite">${attempt.graded ? `Đúng ${score}/${questions.length} câu` : `Đã trả lời ${quizCount(attempt)}/${questions.length} câu`}</div>
+        <nav class="quiz-picker" aria-label="Các câu hỏi">${navigator}</nav>
+        <div class="quiz-question" tabindex="-1">
+          <div class="media-kicker">Câu ${question.id} · ${instructions}</div>
+          <h3>${esc(question.title)}</h3>
+          <p>${esc(question.prompt)}</p>
+        </div>
+        <fieldset class="quiz-options" aria-label="${instructions}">${choices}</fieldset>
+        ${result}
+        <div class="quiz-buttons">
+          <button type="button" data-quiz-step="-1" ${quizIndex === 0 ? "disabled" : ""}>Câu trước</button>
+          ${question.mode === "multiple" && !attempt.graded
+            ? `<button type="button" data-quiz-confirm ${chosen.length ? "" : "disabled"}>Xong câu này</button>`
+            : `<button type="button" data-quiz-step="1" ${quizIndex === questions.length - 1 ? "disabled" : ""}>Câu sau</button>`}
+          ${attempt.graded ? '<button type="button" data-quiz-reset>Làm lại</button>'
+            : `<button type="button" class="quiz-submit" data-quiz-submit ${quizCount(attempt) < questions.length ? "disabled" : ""}>Kiểm tra đáp án</button>`}
+        </div>
+        ${attempt.graded ? "" : '<p class="quiz-hint">Trả lời tất cả câu hỏi để mở đáp án.</p>'}
+      `;
+      if (focusQuestion) {
+        const prompt = $("#quizDialog .quiz-question");
+        $("#quizDialog").scrollTop = 0;
+        prompt.focus({ preventScroll: true });
+      }
+    }
+
+    function openQuiz(partId) {
+      clearTimeout(quizAdvanceTimer);
+      quizPart = partId;
+      const attempt = getAttempt(quizPart);
+      quizIndex = Math.max(0, attempt.selected.findIndex(choices => !choices.length));
+      $("#quizDialogTitle").textContent = "Ôn tập · " + (PARTS_INDEX.find(part => part.id === partId)?.title || "");
+      renderQuiz();
+      $("#quizDialog").showModal();
+    }
+
+    $("#quizDialogBody").addEventListener("change", event => {
+      if (event.target.name !== "quiz-choice") return;
+      const attempt = getAttempt(quizPart);
+      if (attempt.graded) return;
+      attempt.selected[quizIndex] = [...$("#quizDialogBody").querySelectorAll("input:checked")].map(input => Number(input.value));
+      const filled = quizCount(attempt);
+      $("#quizProgress").textContent = `Đã trả lời ${filled}/${attempt.selected.length} câu`;
+      const current = $("#quizDialogBody [aria-current='step']");
+      current.classList.toggle("quiz-answered", !!attempt.selected[quizIndex].length);
+      current.setAttribute("aria-label", `Câu ${EXTRAS.quizzes[quizPart][quizIndex].id}${attempt.selected[quizIndex].length ? ", đã trả lời" : ""}`);
+      $("#quizDialogBody [data-quiz-submit]").disabled = filled !== attempt.selected.length;
+      const confirm = $("#quizDialogBody [data-quiz-confirm]");
+      if (confirm) confirm.disabled = !attempt.selected[quizIndex].length;
+      saveAttempt();
+      clearTimeout(quizAdvanceTimer);
+      if (!confirm && filled < attempt.selected.length && attempt.selected[quizIndex].length) {
+        quizAdvanceTimer = setTimeout(advanceQuiz, 245);
+      }
+    });
+    $("#quizDialog").addEventListener("close", () => clearTimeout(quizAdvanceTimer));
+
+    $("#quizDialogBody").addEventListener("click", event => {
+      const button = event.target.closest("button");
+      if (!button || button.disabled) return;
+      clearTimeout(quizAdvanceTimer);
+      const attempt = getAttempt(quizPart);
+      if (button.hasAttribute("data-quiz-confirm")) {
+        if (attempt.selected[quizIndex].length) advanceQuiz();
+        return;
+      }
+      if (button.hasAttribute("data-quiz-submit")) {
+        if (quizCount(attempt) !== attempt.selected.length) return;
+        attempt.graded = true;
+        quizIndex = 0;
+        saveAttempt();
+      } else if (button.hasAttribute("data-quiz-reset")) {
+        attempt.selected = attempt.selected.map(() => []);
+        attempt.graded = false;
+        quizIndex = 0;
+        saveAttempt();
+      } else if (button.dataset.quizIndex !== undefined) quizIndex = Number(button.dataset.quizIndex);
+      else if (button.dataset.quizStep) quizIndex += Number(button.dataset.quizStep);
+      else return;
+      renderQuiz(true);
+    });
+
+    for (const dialog of document.querySelectorAll(".reader-dialog")) {
+      dialog.querySelector("[data-close-dialog]").addEventListener("click", () => dialog.close());
+      dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
+    }
+
+    bookEl.addEventListener("click", event => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      if (button.dataset.openImage || button.dataset.transcript) openMediaDialog(button);
+      if (button.dataset.openQuiz) openQuiz(button.dataset.openQuiz);
+      if (button.dataset.slide) {
+        const gallery = button.closest("[data-gallery]");
+        showGallery(gallery, (gallerySelection.get(gallery.dataset.gallery) ?? 0) + Number(button.dataset.slide));
+      }
+    });
+
+    let galleryTouch = null;
+    bookEl.addEventListener("touchstart", event => {
+      const gallery = event.target.closest("[data-gallery]");
+      galleryTouch = gallery ? { gallery, x: event.touches[0].clientX } : null;
+    }, { passive: true });
+    bookEl.addEventListener("touchend", event => {
+      if (!galleryTouch) return;
+      const { gallery, x } = galleryTouch;
+      galleryTouch = null;
+      const dx = event.changedTouches[0].clientX - x;
+      if (Math.abs(dx) > 45) showGallery(gallery, (gallerySelection.get(gallery.dataset.gallery) ?? 0) + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+
+    document.addEventListener("vnpt-jump-to-chapter", event => {
+      const { chapter, place } = event.detail;
+      const index = ID_BI[chapter];
+      if (index === undefined || !isReady) return;
+      const reference = place && window.VNPT_REFERENCE.places.find(item => item.id === place);
+      const phrase = reference?.quote.replace(/^…/, "").split(/\s+/).slice(0, 8).join(" ");
+      const paragraph = phrase && FLAT.find(entry => entry.chap === chapter && entry.k === "p" && entry.text.includes(phrase));
+      jumpTo(paragraph?.bi ?? index, paragraph ? paragraph.text.indexOf(phrase) : 0);
+      closePanels();
+    });
+    window.addEventListener("message", event => {
+      if (!EMBED || event.source !== window.parent) return;
+      if (event.data?.type === "reader-go" && (event.data.chapter === "resume" || Object.hasOwn(ID_BI, event.data.chapter))) {
+        if (isReady) {
+          const position = event.data.chapter === "resume"
+            ? loadReaderPosition() || firstReadingPosition
+            : { b: ID_BI[event.data.chapter], c: 0 };
+          jumpTo(position.b, position.c);
+          window.parent.postMessage({ type: "reader-positioned", chapter: event.data.chapter }, "*");
+        } else requestedChapter = event.data.chapter;
+      }
+      if (event.data?.type === "reader-visible") {
+        readerVisible = true;
+        saveReaderPosition();
+      }
+      if (event.data?.type === "reader-hidden") {
+        readerVisible = false;
+        window.VNPT_CLOSE_ATLAS_VIEWER();
+        highlighter.close();
+        closePanels();
+        document.querySelectorAll("audio, video").forEach(player => player.pause());
+      }
+    });
+
+    /* ---------- 9. Khởi động ---------- */
+    buildToc();
+    buildPartReviews();
+    renderBookmarks();
+    applyReaderSettings();
+
+    let requestedChapter = null;
+    const hash = decodeURIComponent(location.hash.replace("#", ""));
+    const defaultOpening = Object.hasOwn(ID_BI, hash) ? hash : "resume";
+
+    const boot = () => {
+      document.body.classList.toggle("single", singleMQ.matches);
+      perSpread = singleMQ.matches ? 1 : 2;
+      syncMobileButtons();
+      paginate();
+      const openingChapter = requestedChapter || defaultOpening;
+      const anchor = openingChapter === "resume"
+        ? loadReaderPosition() || firstReadingPosition
+        : { b: ID_BI[openingChapter], c: 0 };
+      const index = pageIndexOf(anchor);
+      render(spreadOfPage(index), index, anchor);
+      isReady = true;
+      if (EMBED && window.parent !== window) window.parent.postMessage({ type: "reader-ready", chapter: openingChapter }, "*");
+    };
+    async function startReader() {
+      if (document.fonts) {
+        const sample = "Aa ă â đ ê ô ơ ư á ầ ẫ ậ ế ờ ữ Việt Nam Phong Tục";
+        const fonts = ['400 16px "Noto Serif"', '700 16px "Noto Serif"', 'italic 400 16px "Noto Serif"',
+          '400 13px "Noto Sans"', '700 13px "Noto Sans"'];
+        await Promise.race([
+          Promise.allSettled(fonts.map(font => document.fonts.load(font, sample))),
+          new Promise(resolve => setTimeout(resolve, 450))
+        ]);
+        document.fonts.addEventListener("loadingdone", () => scheduleRelayout(true));
+      }
+      boot();
+    }
+    startReader();
+  
+  })();
+  </script>
+</body>
+</html>

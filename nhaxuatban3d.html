@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chiếu Thư Cổ 3D</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #f4ecdc;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    canvas:active {
+      cursor: grabbing;
+    }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+  <script>
+    /**
+     * Cảnh 3D Chiếu Thư Cổ "Lời Nhà Xuất Bản"
+     * - Mô phỏng vật lý cuộn giấy 3D biến dạng thời gian thực (real-time cylindrical unrolling mesh deformation).
+     * - Hai trục cuốn đồng cổ chạm khắc, bện dây tua rua lụa đỏ cam đung đưa tự nhiên theo chuyển động mở.
+     * - Bề mặt giấy dó kem cổ điển với hoa văn mây sen nhũ vàng, dấu triện đỏ và nội dung rõ nét.
+     * - Không có chữ hay biểu tượng điều khiển bên ngoài chiếu thư.
+     */
+
+    let scene, camera, renderer, controls;
+    let scrollRoot, paperMesh, leftRollerGroup, rightRollerGroup;
+    let leftTasselGroup, rightTasselGroup, backdropPlane;
+    let clock = new THREE.Clock();
+    let scrollFrontCanvas, scrollFrontContext, scrollFrontTexture;
+    // Chỉnh nội dung tại đây; mỗi phần tử trong paragraphs là một đoạn văn.
+    let publisherContent = {
+      title: 'LỜI NHÀ XUẤT BẢN',
+      paragraphs: [
+        'Ra đời từ những năm đầu thế kỷ XX trên Đông Dương tạp chí và được ấn hành thành sách lần đầu vào năm 1915, Việt Nam phong tục của học giả Phan Kế Bính (1875 - 1921) từ lâu đã trở thành công trình khảo cứu kinh điển, đặt nền móng cho việc tìm hiểu văn hóa và đời sống xã hội cổ truyền của người Việt. Bằng ngòi bút điềm đạm, khúc chiết cùng vốn học vấn uyên thâm Đông - Tây, tác giả đã phác họa một bức tranh toàn diện và sống động về nếp nhà, gia phong, lễ nghi hương đảng cho đến những quan niệm tín ngưỡng và sinh hoạt cộng đồng trải dài qua bao thế hệ.',
+        'Giá trị đặc sắc của Việt Nam phong tục không chỉ nằm ở nguồn tư liệu phong phú, chân thực, mà còn ở tinh thần duy tân tiến bộ của cụ Phan Kế Bính. Khi ghi chép lại các phong tục tập quán - từ việc cưới hỏi, tang ma, tế tự đến những quan niệm về địa lý, bói toán hay giao tế xã hội - tác giả luôn giữ cái nhìn tỉnh táo, nhân văn: trân trọng những thuần phong mỹ tục giàu tính nhân bản, đồng thời thẳng thắn chỉ ra những hủ tục rườm rà, mê tín để người đời biết đường gạn đục khơi trong.',
+        'Nhằm giúp bạn đọc đương đại dễ dàng tiếp cận, tra cứu và cảm nhận trọn vẹn tinh hoa của tác phẩm trong nhịp sống hôm nay, Nhà xuất bản Dân trí trân trọng giới thiệu ấn bản biên tập, tinh giản từ nguyên tác Việt Nam phong tục. Trong lần xuất bản này, đội ngũ biên tập đã chọn lọc kỹ lưỡng những nội dung tiêu biểu và cốt lõi nhất, chuẩn hóa chính tả và hình thức trình bày theo quy chuẩn hiện hành, đồng thời bảo lưu tối đa giọng văn mộc mạc, chuẩn xác cùng mạch tư tưởng nguyên vẹn của tác giả.',
+        'Hy vọng cuốn sách sẽ là người bạn đồng hành tin cậy, giúp mỗi độc giả thêm hiểu và thêm yêu cội nguồn văn hóa dân tộc, từ đó chắt lọc những giá trị truyền thống tốt đẹp làm hành trang bước vào đời sống hiện đại.',
+        'Dù đã dành nhiều tâm huyết trong quá trình biên tập và xuất bản, ấn phẩm khó tránh khỏi những thiếu sót nhất định. Nhà xuất bản Dân trí rất mong nhận được những ý kiến đóng góp quý báu của bạn đọc để cuốn sách ngày càng hoàn thiện hơn trong những lần tái bản sau.',
+        'Trân trọng giới thiệu cùng bạn đọc!'
+      ],
+      signature: 'NHÀ XUẤT BẢN DÂN TRÍ'
+    };
+
+    // Kích thước chuẩn của chiếu thư khi mở hoàn toàn
+    const SCROLL_FULL_W = 5.4;
+    const SCROLL_H = 3.18;
+    const ROLLER_H = 3.68;
+    const ROLLER_BASE_RADIUS = 0.145;
+    const SEG_X = 180;
+    const SEG_Y = 32;
+
+    function clamp01(v) {
+      return Math.max(0, Math.min(1, v));
+    }
+
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function easeOutBack(t) {
+      const c1 = 1.25;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    }
+
+    /**
+     * Vẽ họa tiết hoa sen nét mảnh phong cách cổ điển
+     */
+    function drawLotusLineArt(ctx, cx, cy, scale, strokeStyle, fillStyle = null, alpha = 0.55) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(scale, scale);
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = strokeStyle;
+      if (fillStyle) ctx.fillStyle = fillStyle;
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      const petals = [
+        { ang: 0, h: 42, w: 13 },
+        { ang: -0.38, h: 36, w: 11 },
+        { ang: 0.38, h: 36, w: 11 },
+        { ang: -0.78, h: 28, w: 10 },
+        { ang: 0.78, h: 28, w: 10 },
+        { ang: -1.15, h: 20, w: 8 },
+        { ang: 1.15, h: 20, w: 8 }
+      ];
+
+      petals.forEach(p => {
+        ctx.save();
+        ctx.rotate(p.ang);
+        ctx.beginPath();
+        ctx.moveTo(0, 12);
+        ctx.quadraticCurveTo(-p.w, -p.h * 0.45, 0, -p.h);
+        ctx.quadraticCurveTo(p.w, -p.h * 0.45, 0, 12);
+        if (fillStyle) ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // Đài sen & lá sen uốn lượn bên dưới
+      ctx.beginPath();
+      ctx.ellipse(0, 16, 26, 5.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /**
+     * Vẽ cụm mây cổ uốn lượn (traditional Vietnamese cloud swirl)
+     */
+    function drawCloudSwirl(ctx, cx, cy, scaleX, scaleY, strokeStyle, alpha = 0.42) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(scaleX, scaleY);
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = strokeStyle;
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+
+      ctx.beginPath();
+      ctx.moveTo(-60, 10);
+      ctx.bezierCurveTo(-45, -18, -10, -18, 0, 0);
+      ctx.bezierCurveTo(12, -24, 48, -22, 58, 2);
+      ctx.bezierCurveTo(66, 18, 42, 26, 30, 14);
+      ctx.bezierCurveTo(22, 6, 34, -4, 42, 4);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-36, 16);
+      ctx.bezierCurveTo(-24, 28, 6, 26, 18, 12);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /**
+     * Vẽ dấu triện đỏ vuông phong cách cổ triện (Vermilion Seal Stamp)
+     */
+    function drawVermilionSeal(ctx, x, y, size) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Hiệu ứng mực son đóng dấu hơi sần tự nhiên
+      ctx.fillStyle = '#b53324';
+      ctx.strokeStyle = '#b53324';
+      ctx.lineWidth = 4.5;
+
+      // Khung vuông bo góc nhẹ
+      const r = 6;
+      ctx.beginPath();
+      ctx.moveTo(r, 0);
+      ctx.lineTo(size - r, 0);
+      ctx.quadraticCurveTo(size, 0, size, r);
+      ctx.lineTo(size, size - r);
+      ctx.quadraticCurveTo(size, size, size - r, size);
+      ctx.lineTo(r, size);
+      ctx.quadraticCurveTo(0, size, 0, size - r);
+      ctx.lineTo(0, r);
+      ctx.quadraticCurveTo(0, 0, r, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Khung viền âm bản màu kem bên trong dấu triện
+      ctx.strokeStyle = '#f5eedc';
+      ctx.lineWidth = 3.2;
+      ctx.strokeRect(8, 8, size - 16, size - 16);
+
+      // Các nét triện đối xứng cách điệu cổ điển
+      ctx.lineWidth = 3.4;
+      ctx.lineCap = 'square';
+      const mid = size / 2;
+
+      // Trục dọc phân đôi triện
+      ctx.beginPath();
+      ctx.moveTo(mid, 12);
+      ctx.lineTo(mid, size - 12);
+      ctx.stroke();
+
+      // Nét triện cột trái
+      ctx.beginPath();
+      ctx.moveTo(16, 20);
+      ctx.lineTo(mid - 7, 20);
+      ctx.moveTo(23, 20);
+      ctx.lineTo(23, 46);
+      ctx.moveTo(16, 33);
+      ctx.lineTo(mid - 7, 33);
+      ctx.moveTo(16, 46);
+      ctx.lineTo(mid - 7, 46);
+      ctx.moveTo(16, 58);
+      ctx.lineTo(mid - 7, 58);
+      ctx.lineTo(mid - 7, 74);
+      ctx.lineTo(16, 74);
+      ctx.stroke();
+
+      // Nét triện cột phải
+      ctx.beginPath();
+      ctx.moveTo(mid + 7, 18);
+      ctx.lineTo(size - 16, 18);
+      ctx.moveTo(mid + 7, 29);
+      ctx.lineTo(size - 16, 29);
+      ctx.moveTo(size - 24, 18);
+      ctx.lineTo(size - 24, 44);
+      ctx.strokeRect(mid + 8, 44, size - mid - 25, 29);
+      ctx.moveTo(mid + 8, 58);
+      ctx.lineTo(size - 17, 58);
+      ctx.stroke();
+
+      // Tạo vết chấm giấy lấm tấm trên dấu mực để giống dấu đóng tay thật
+      ctx.fillStyle = 'rgba(245, 238, 220, 0.28)';
+      for (let i = 0; i < 65; i++) {
+        ctx.fillRect(Math.random() * size, Math.random() * size, 2.2, 2.2);
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * Tạo Texture nền phông giấy dó cổ với khung hồi văn 4 góc (khớp phông nền ảnh mẫu)
+     */
+    function createBackdropTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1920;
+      canvas.height = 1080;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createRadialGradient(960, 540, 120, 960, 540, 1100);
+      grad.addColorStop(0, '#f8f2e4');
+      grad.addColorStop(0.65, '#f2e8d3');
+      grad.addColorStop(1, '#e6d7b9');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1920, 1080);
+
+      // Vân giấy xơ nhẹ
+      ctx.fillStyle = 'rgba(166, 138, 92, 0.04)';
+      for (let i = 0; i < 3500; i++) {
+        ctx.fillRect(Math.random() * 1920, Math.random() * 1080, 3 + Math.random() * 10, 1.5);
+      }
+
+      // Khung hồi văn 4 góc phông nền
+      const drawCornerFret = (ox, oy, sx, sy) => {
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.scale(sx, sy);
+        ctx.strokeStyle = 'rgba(176, 140, 78, 0.55)';
+        ctx.lineWidth = 3;
+
+        ctx.strokeRect(0, 0, 110, 110);
+        ctx.strokeRect(18, 18, 74, 74);
+        ctx.strokeRect(36, 36, 38, 38);
+
+        ctx.beginPath();
+        ctx.moveTo(110, 0);
+        ctx.lineTo(190, 0);
+        ctx.moveTo(110, 18);
+        ctx.lineTo(165, 18);
+        ctx.moveTo(0, 110);
+        ctx.lineTo(0, 190);
+        ctx.moveTo(18, 110);
+        ctx.lineTo(18, 165);
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      drawCornerFret(36, 36, 1, 1);
+      drawCornerFret(1920 - 36, 36, -1, 1);
+      drawCornerFret(36, 1080 - 36, 1, -1);
+      drawCornerFret(1920 - 36, 1080 - 36, -1, -1);
+
+      // Mây nhẹ trang trí trên phông nền
+      drawCloudSwirl(ctx, 410, 215, 1.5, 1.3, '#b89456', 0.32);
+      drawCloudSwirl(ctx, 185, 430, 1.3, 1.2, '#b89456', 0.28);
+      drawCloudSwirl(ctx, 1740, 510, -1.4, 1.2, '#b89456', 0.30);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    function wrapPublisherText(ctx, text, maxWidth, firstLineIndent = 0) {
+      const lines = [];
+      let line = '';
+      let availableWidth = maxWidth - firstLineIndent;
+      text.split(/\s+/).filter(Boolean).forEach(word => {
+        const candidate = line ? `${line} ${word}` : word;
+        if (line && ctx.measureText(candidate).width > availableWidth) {
+          lines.push(line);
+          line = word;
+          availableWidth = maxWidth;
+        } else {
+          line = candidate;
+        }
+      });
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    function drawJustifiedLine(ctx, line, x, y, maxWidth, justify) {
+      const words = line.split(' ');
+      if (!justify || words.length < 2) {
+        ctx.fillText(line, x, y, maxWidth);
+        return;
+      }
+
+      const wordWidths = words.map(word => ctx.measureText(word).width);
+      const gap = Math.max(0, (maxWidth - wordWidths.reduce((sum, wordWidth) => sum + wordWidth, 0)) / (words.length - 1));
+      let cursorX = x;
+      words.forEach((word, index) => {
+        ctx.fillText(word, cursorX, y);
+        cursorX += wordWidths[index] + gap;
+      });
+    }
+
+    function drawPublicationPage(ctx, content, width) {
+      ctx.save();
+      ctx.fillStyle = '#f4eee0';
+      ctx.fillRect(0, 0, width, 1206);
+      ctx.fillStyle = '#17100b';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'center';
+
+      ctx.font = 'bold 92px "Times New Roman", Times, serif';
+      ctx.fillText(content.title, width / 2, 85);
+
+      ctx.font = 'italic bold 34px "Times New Roman", Times, serif';
+      const authorLabelWidth = ctx.measureText(content.authorLabel).width;
+      ctx.font = 'bold 34px "Times New Roman", Times, serif';
+      const authorNameWidth = ctx.measureText(content.authorName).width;
+      let authorX = (width - authorLabelWidth - authorNameWidth - 10) / 2;
+      ctx.textAlign = 'left';
+      ctx.font = 'italic bold 34px "Times New Roman", Times, serif';
+      ctx.fillText(content.authorLabel, authorX, 155);
+      authorX += authorLabelWidth + 10;
+      ctx.font = 'bold 34px "Times New Roman", Times, serif';
+      ctx.fillText(content.authorName, authorX, 155);
+
+      ctx.strokeStyle = '#77716b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(120, 220);
+      ctx.lineTo(width - 120, 220);
+      ctx.stroke();
+
+      const roleStartY = 270;
+      const roleGap = 85;
+      content.roles.forEach((role, index) => {
+        const labelY = roleStartY + index * roleGap;
+        ctx.textAlign = 'center';
+        ctx.font = `${role.italicLabel ? 'italic ' : ''}32px "Times New Roman", Times, serif`;
+        ctx.fillText(role.label, width / 2, labelY);
+        ctx.font = 'bold 37px "Times New Roman", Times, serif';
+        ctx.fillText(role.name, width / 2, labelY + 44);
+      });
+
+      const footerRuleY = roleStartY + content.roles.length * roleGap + 24;
+      ctx.beginPath();
+      ctx.moveTo(120, footerRuleY);
+      ctx.lineTo(width - 120, footerRuleY);
+      ctx.stroke();
+
+      ctx.font = '23px "Times New Roman", Times, serif';
+      content.publicationDetails.forEach((detail, index) => {
+        ctx.fillText(detail, width / 2, footerRuleY + 34 + index * 38);
+      });
+
+      ctx.font = 'italic 23px "Times New Roman", Times, serif';
+      const copyrightLines = wrapPublisherText(ctx, content.copyright, width - 180);
+      const copyrightLineHeight = 34;
+      const copyrightStartY = 1150 - (copyrightLines.length - 1) * copyrightLineHeight / 2;
+      copyrightLines.forEach((line, index) => {
+        ctx.fillText(line, width / 2, copyrightStartY + index * copyrightLineHeight);
+      });
+      ctx.restore();
+    }
+
+    function drawPublisherCopy(ctx, content, width) {
+      if (content.layout === 'publication-page') {
+        drawPublicationPage(ctx, content, width);
+        return;
+      }
+
+      ctx.save();
+      ctx.fillStyle = '#f4eee0';
+      ctx.fillRect(0, 190, width, 210);
+      ctx.fillStyle = '#f4eee0';
+      ctx.fillRect(0, 450, width, 630);
+
+      drawVermilionSeal(ctx, 215, 250, 118);
+      drawLotusLineArt(ctx, 1690, 290, 1.35, '#b89456', null, 0.48);
+      drawCloudSwirl(ctx, 1650, 360, 1.45, 1.25, '#b89456', 0.36);
+      drawCloudSwirl(ctx, 1810, 440, -1.3, 1.15, '#b89456', 0.34);
+
+      ctx.fillStyle = '#6e1911';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      let titleSize = 74;
+      ctx.font = `bold ${titleSize}px "Times New Roman", Times, serif`;
+      while (ctx.measureText(content.title).width > 1050 && titleSize > 40) {
+        titleSize -= 2;
+        ctx.font = `bold ${titleSize}px "Times New Roman", Times, serif`;
+      }
+      ctx.fillText(content.title, width / 2, 330, 1050);
+
+      const contentWidth = 1880;
+      const contentTop = 460;
+      const contentBottom = 1070;
+      let fontSize = 28;
+      let paragraphs;
+      let paragraphFontSizes;
+      let paragraphLineHeights;
+      let signatureLines;
+      let lineHeight;
+      let paragraphGap;
+      let signatureGap;
+      let totalHeight;
+      let firstLineIndent;
+      const boldParagraphIndexes = Array.isArray(content.boldParagraphIndexes)
+        ? content.boldParagraphIndexes
+        : [];
+      while (fontSize >= 18) {
+        firstLineIndent = fontSize * 1.5;
+        paragraphFontSizes = content.paragraphs.map((_, index) =>
+          fontSize * (boldParagraphIndexes.includes(index) ? 1.4 : 1)
+        );
+        paragraphs = content.paragraphs.map((paragraph, index) => {
+          const weight = boldParagraphIndexes.includes(index) ? 'bold' : '400';
+          ctx.font = `${weight} ${paragraphFontSizes[index]}px "Times New Roman", Times, serif`;
+          return wrapPublisherText(ctx, paragraph, contentWidth, firstLineIndent);
+        });
+        paragraphLineHeights = paragraphFontSizes.map(size => size * 1.08);
+        ctx.font = `bold ${fontSize}px "Times New Roman", Times, serif`;
+        signatureLines = wrapPublisherText(ctx, content.signature, contentWidth);
+        lineHeight = fontSize * 1.08;
+        paragraphGap = fontSize * 0.22;
+        signatureGap = content.signature ? fontSize * 0.5 : 0;
+        const paragraphsHeight = paragraphs.reduce(
+          (height, lines, index) => height + lines.length * paragraphLineHeights[index],
+          0
+        );
+        totalHeight = paragraphsHeight + signatureLines.length * lineHeight +
+          Math.max(0, paragraphs.length - 1) * paragraphGap + signatureGap;
+        if (totalHeight <= contentBottom - contentTop || fontSize === 18) break;
+        fontSize -= 1;
+      }
+
+      ctx.fillStyle = '#17100b';
+      ctx.textAlign = 'left';
+      let cursorY = contentTop + (contentBottom - contentTop - totalHeight) / 2 +
+        paragraphLineHeights[0] / 2;
+      paragraphs.forEach((lines, index) => {
+        const weight = boldParagraphIndexes.includes(index) ? 'bold' : '400';
+        const paragraphLineHeight = paragraphLineHeights[index];
+        ctx.font = `${weight} ${paragraphFontSizes[index]}px "Times New Roman", Times, serif`;
+        lines.forEach((line, lineIndex) => {
+          const indent = lineIndex === 0 ? firstLineIndent : 0;
+          const lineX = (width - contentWidth) / 2 + indent;
+          drawJustifiedLine(ctx, line, lineX, cursorY, contentWidth - indent, lineIndex < lines.length - 1);
+          cursorY += paragraphLineHeight;
+        });
+        if (index < paragraphs.length - 1) cursorY += paragraphGap;
+      });
+
+      cursorY += signatureGap;
+      ctx.font = `bold ${fontSize}px "Times New Roman", Times, serif`;
+      ctx.textAlign = 'right';
+      signatureLines.forEach(line => {
+        ctx.fillText(line, width - 180, cursorY, contentWidth);
+        cursorY += lineHeight;
+      });
+      ctx.restore();
+    }
+
+    /**
+     * Tạo Texture mặt trước chiếu thư độ phân giải cao (2048x1206).
+     */
+    function createScrollFrontTexture() {
+      const W = 2048;
+      const H = 1206;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      scrollFrontCanvas = canvas;
+      scrollFrontContext = ctx;
+
+      // 1. Nền giấy dó kem ngà ấm áp
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+      bgGrad.addColorStop(0, '#eee2c8');
+      bgGrad.addColorStop(0.11, '#f7f1e3');
+      bgGrad.addColorStop(0.89, '#f7f1e3');
+      bgGrad.addColorStop(1, '#eee2c8');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Vân xơ giấy dó tự nhiên
+      ctx.fillStyle = 'rgba(160, 132, 86, 0.045)';
+      for (let i = 0; i < 4200; i++) {
+        ctx.fillRect(Math.random() * W, Math.random() * H, 4 + Math.random() * 14, 1.2);
+      }
+
+      // 2. Hai dải viền lụa vàng hoa văn mây ở mép trên và mép dưới chiếu thư
+      const bandH = 112;
+      const topBandGrad = ctx.createLinearGradient(0, 0, 0, bandH);
+      topBandGrad.addColorStop(0, '#decba4');
+      topBandGrad.addColorStop(0.5, '#e8d8b5');
+      topBandGrad.addColorStop(1, '#d7c093');
+      ctx.fillStyle = topBandGrad;
+      ctx.fillRect(0, 0, W, bandH);
+
+      const botBandGrad = ctx.createLinearGradient(0, H - bandH, 0, H);
+      botBandGrad.addColorStop(0, '#d7c093');
+      botBandGrad.addColorStop(0.5, '#e8d8b5');
+      botBandGrad.addColorStop(1, '#decba4');
+      ctx.fillStyle = botBandGrad;
+      ctx.fillRect(0, H - bandH, W, bandH);
+
+      // Đường chỉ vàng ngăn cách dải viền với lòng chiếu thư
+      ctx.strokeStyle = '#b8924c';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(0, bandH);
+      ctx.lineTo(W, bandH);
+      ctx.moveTo(0, H - bandH);
+      ctx.lineTo(W, H - bandH);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(184, 146, 76, 0.45)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(0, bandH + 10);
+      ctx.lineTo(W, bandH + 10);
+      ctx.moveTo(0, H - bandH - 10);
+      ctx.lineTo(W, H - bandH - 10);
+      ctx.stroke();
+
+      // Hoa văn mây lặp dọc theo dải viền trên & dưới
+      for (let x = 140; x < W - 100; x += 260) {
+        drawCloudSwirl(ctx, x, bandH * 0.52, 1.35, 0.9, '#a67f3c', 0.42);
+        drawCloudSwirl(ctx, x + 120, H - bandH * 0.52, -1.35, 0.9, '#a67f3c', 0.42);
+      }
+
+      // 3. Cụm hoa văn mây & hoa sen thanh nhã bên phải và góc dưới trái lòng chiếu thư
+      drawLotusLineArt(ctx, 1690, 290, 1.35, '#b89456', null, 0.48);
+      drawCloudSwirl(ctx, 1650, 360, 1.45, 1.25, '#b89456', 0.36);
+      drawCloudSwirl(ctx, 1810, 440, -1.3, 1.15, '#b89456', 0.34);
+      drawCloudSwirl(ctx, 1690, 860, 1.75, 1.45, '#b89456', 0.38);
+      drawCloudSwirl(ctx, 1830, 965, -1.45, 1.25, '#b89456', 0.36);
+      drawCloudSwirl(ctx, 310, 965, 1.65, 1.35, '#b89456', 0.36);
+
+      // 4. Dấu triện đỏ góc trên bên trái lòng chiếu thư
+      drawVermilionSeal(ctx, 215, 250, 118);
+
+      // 6. Hoa văn phân cách dưới tiêu đề (bông sen nhũ vàng + hai đường chỉ uốn)
+      const divY = 415;
+      drawLotusLineArt(ctx, W / 2, divY, 0.72, '#b8924c', 'rgba(218, 180, 102, 0.25)', 0.85);
+      ctx.save();
+      ctx.strokeStyle = '#b8924c';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(W / 2 - 220, divY + 4);
+      ctx.lineTo(W / 2 - 58, divY + 4);
+      ctx.moveTo(W / 2 + 58, divY + 4);
+      ctx.lineTo(W / 2 + 220, divY + 4);
+      ctx.stroke();
+
+      // Vòng xoắn nhỏ hai đầu đường phân cách
+      [-68, 68].forEach(dx => {
+        ctx.beginPath();
+        ctx.arc(W / 2 + dx, divY - 2, 6, 0, Math.PI * 1.6);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      drawPublisherCopy(ctx, publisherContent, W);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      scrollFrontTexture = tex;
+      tex.encoding = THREE.sRGBEncoding;
+      tex.anisotropy = 8;
+
+      new THREE.ImageLoader().load(
+        'anh/chieuthu.png',
+        image => {
+          const sourceX = image.width * 0.175;
+          const sourceY = image.height * 0.16;
+          const sourceWidth = image.width * 0.65;
+          const sourceHeight = image.height * 0.68;
+
+          ctx.clearRect(0, 0, W, H);
+          ctx.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, W, H);
+          drawPublisherCopy(ctx, publisherContent, W);
+          tex.needsUpdate = true;
+        },
+        undefined,
+        error => console.error('Không tải được ảnh chất liệu chiếu thư:', error)
+      );
+
+      return tex;
+    }
+
+    /**
+     * Tạo Texture mặt lưng lụa gấm của chiếu thư (nhìn thấy khi cuộn tròn hoặc xoay ra phía sau)
+     */
+    function createScrollBackTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 600;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 1024, 600);
+      grad.addColorStop(0, '#dfd0b0');
+      grad.addColorStop(0.5, '#eadcc0');
+      grad.addColorStop(1, '#d4c19c');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1024, 600);
+
+      // Sợi dệt lụa gấm chéo nhẹ
+      ctx.strokeStyle = 'rgba(176, 142, 82, 0.16)';
+      ctx.lineWidth = 1.5;
+      for (let x = -600; x < 1600; x += 28) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x + 600, 600);
+        ctx.stroke();
+      }
+
+      // Hoa văn mây chìm mặt sau
+      for (let y = 120; y <= 480; y += 180) {
+        for (let x = 180; x <= 840; x += 330) {
+          drawCloudSwirl(ctx, x, y, 1.3, 1.1, '#a88342', 0.25);
+        }
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.encoding = THREE.sRGBEncoding;
+
+      new THREE.ImageLoader().load(
+        'anh/chieuthu2.png',
+        image => {
+          const sourceX = image.width * 0.175;
+          const sourceY = image.height * 0.16;
+          const sourceWidth = image.width * 0.65;
+          const sourceHeight = image.height * 0.68;
+
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, canvas.width, canvas.height);
+          tex.needsUpdate = true;
+        },
+        undefined,
+        error => console.error('Không tải được ảnh mặt sau chiếu thư:', error)
+      );
+
+      return tex;
+    }
+
+    /**
+     * Xây dựng trục cuốn đồng thau cổ chạm khắc + Dây lụa đỏ cam bện & tua rua (Tassels)
+     */
+    function createScrollRoller(isLeft, brassMat, darkBronzeMat) {
+      const rollerGroup = new THREE.Group();
+
+      // 1. Thân trục cuốn gỗ bọc lụa bên trong mép giấy
+      const coreMat = new THREE.MeshStandardMaterial({
+        color: 0xd8c59e,
+        roughness: 0.62,
+        metalness: 0.05
+      });
+      const coreCylinder = new THREE.Mesh(
+        new THREE.CylinderGeometry(ROLLER_BASE_RADIUS, ROLLER_BASE_RADIUS, SCROLL_H + 0.04, 32),
+        coreMat
+      );
+      coreCylinder.castShadow = true;
+      coreCylinder.receiveShadow = true;
+      rollerGroup.add(coreCylinder);
+
+      // 2. Hai đầu trục đồng thau tiện tròn cổ điển (top & bottom brass finials)
+      [-1, 1].forEach(dirY => {
+        const endGroup = new THREE.Group();
+        endGroup.position.y = dirY * (SCROLL_H / 2 + 0.02);
+
+        // Cổ vòng đồng sát mép giấy
+        const collar = new THREE.Mesh(
+          new THREE.CylinderGeometry(ROLLER_BASE_RADIUS + 0.015, ROLLER_BASE_RADIUS + 0.015, 0.06, 28),
+          brassMat
+        );
+        collar.position.y = dirY * 0.03;
+        collar.castShadow = true;
+        endGroup.add(collar);
+
+        // Khấc tiện tròn trang trí
+        const beadRing = new THREE.Mesh(
+          new THREE.TorusGeometry(ROLLER_BASE_RADIUS + 0.012, 0.016, 12, 28),
+          darkBronzeMat
+        );
+        beadRing.rotation.x = Math.PI / 2;
+        beadRing.position.y = dirY * 0.068;
+        endGroup.add(beadRing);
+
+        // Chóp trục đồng chính
+        const finialBody = new THREE.Mesh(
+          new THREE.CylinderGeometry(ROLLER_BASE_RADIUS * 0.88, ROLLER_BASE_RADIUS * 0.96, 0.14, 28),
+          brassMat
+        );
+        finialBody.position.y = dirY * 0.14;
+        finialBody.castShadow = true;
+        endGroup.add(finialBody);
+
+        // Nút núm tròn trên đỉnh/đáy trục
+        const capNeck = new THREE.Mesh(
+          new THREE.CylinderGeometry(ROLLER_BASE_RADIUS * 0.55, ROLLER_BASE_RADIUS * 0.72, 0.045, 24),
+          darkBronzeMat
+        );
+        capNeck.position.y = dirY * 0.225;
+        endGroup.add(capNeck);
+
+        const capKnob = new THREE.Mesh(
+          new THREE.CylinderGeometry(ROLLER_BASE_RADIUS * 0.65, ROLLER_BASE_RADIUS * 0.62, 0.04, 24),
+          brassMat
+        );
+        capKnob.position.y = dirY * 0.26;
+        capKnob.castShadow = true;
+        endGroup.add(capKnob);
+
+        rollerGroup.add(endGroup);
+      });
+
+      // 3. Dây lụa đỏ cam bện chéo quanh giữa trục & cặp tua rua rủ mềm mại
+      const silkCordMat = new THREE.MeshStandardMaterial({
+        color: 0xc24927,
+        roughness: 0.48,
+        metalness: 0.06
+      });
+      const cordAccentMat = new THREE.MeshStandardMaterial({
+        color: 0xd98a36,
+        roughness: 0.42,
+        metalness: 0.25
+      });
+
+      const cordAnchorY = -0.34;
+      // 3 vòng dây quấn chéo quanh trục cuốn
+      [-0.032, 0, 0.032].forEach((dy, idx) => {
+        const wrapRing = new THREE.Mesh(
+          new THREE.TorusGeometry(ROLLER_BASE_RADIUS + 0.014, 0.015, 10, 32),
+          silkCordMat
+        );
+        wrapRing.rotation.x = Math.PI / 2 + (idx - 1) * 0.07;
+        wrapRing.position.set(0, cordAnchorY + dy, 0);
+        wrapRing.castShadow = true;
+        rollerGroup.add(wrapRing);
+      });
+
+      // Nút thắt nút đồng tâm ở mép ngoài trục
+      const sideSign = isLeft ? -1 : 1;
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.032, 14, 14), silkCordMat);
+      knot.scale.set(0.9, 1.15, 0.9);
+      knot.position.set(sideSign * (ROLLER_BASE_RADIUS + 0.02), cordAnchorY, 0.02);
+      rollerGroup.add(knot);
+
+      // Cụm 2 sợi dây tua rua rủ xuống (sẽ đung đưa vật lý khi trục di chuyển)
+      const tasselPivot = new THREE.Group();
+      tasselPivot.position.set(sideSign * (ROLLER_BASE_RADIUS + 0.02), cordAnchorY, 0.02);
+
+      const strandConfigs = [
+        { spreadX: sideSign * 0.24, len: 0.56, zOff: 0.015 },
+        { spreadX: sideSign * 0.36, len: 0.66, zOff: -0.012 }
+      ];
+
+      strandConfigs.forEach(cfg => {
+        const strandGroup = new THREE.Group();
+
+        // Dây bện cong mềm mại từ nút thắt ra ngoài
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, 0, 0),
+          new THREE.Vector3(cfg.spreadX * 0.55, -cfg.len * 0.42, cfg.zOff),
+          new THREE.Vector3(cfg.spreadX, -cfg.len, cfg.zOff * 1.4)
+        ]);
+        const cordGeo = new THREE.TubeGeometry(curve, 18, 0.014, 8, false);
+        const cordMesh = new THREE.Mesh(cordGeo, silkCordMat);
+        cordMesh.castShadow = true;
+        strandGroup.add(cordMesh);
+
+        // Đai chỉ vàng thắt đầu chùm tua rua
+        const capBand = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.022, 0.025, 0.045, 14),
+          cordAccentMat
+        );
+        capBand.position.set(cfg.spreadX, -cfg.len - 0.015, cfg.zOff * 1.4);
+        capBand.rotation.z = sideSign * 0.18;
+        strandGroup.add(capBand);
+
+        // Chùm tua rua tơ vàng cam xòe nhẹ
+        const fringeMat = new THREE.MeshStandardMaterial({
+          color: 0xd18234,
+          roughness: 0.65
+        });
+        const fringe = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.022, 0.052, 0.19, 16),
+          fringeMat
+        );
+        fringe.position.set(cfg.spreadX + sideSign * 0.018, -cfg.len - 0.125, cfg.zOff * 1.4);
+        fringe.rotation.z = sideSign * 0.18;
+        fringe.castShadow = true;
+        strandGroup.add(fringe);
+
+        tasselPivot.add(strandGroup);
+      });
+
+      rollerGroup.add(tasselPivot);
+
+      return { rollerGroup, tasselPivot };
+    }
+
+    /**
+     * Xây dựng toàn bộ chiếu thư 3D và phông nền
+     */
+    function buildImperialScrollScene() {
+      scrollRoot = new THREE.Group();
+      scene.add(scrollRoot);
+
+      // 1. Phông nền giấy dó khung hồi văn phía sau chiếu thư
+      const backdropTex = createBackdropTexture();
+      const backdropMat = new THREE.MeshStandardMaterial({
+        map: backdropTex,
+        roughness: 0.92,
+        metalness: 0.02
+      });
+      backdropPlane = new THREE.Mesh(new THREE.PlaneGeometry(18, 10.125), backdropMat);
+      backdropPlane.position.set(0, 0, -1.35);
+      backdropPlane.receiveShadow = true;
+      scene.add(backdropPlane);
+
+      // 2. Vật liệu đồng cổ & đồng hun cho trục cuốn
+      const brassMat = new THREE.MeshStandardMaterial({
+        color: 0xc89d4c,
+        metalness: 0.82,
+        roughness: 0.25,
+        emissive: 0x241704,
+        emissiveIntensity: 0.12
+      });
+      const darkBronzeMat = new THREE.MeshStandardMaterial({
+        color: 0x6b4d23,
+        metalness: 0.78,
+        roughness: 0.34
+      });
+
+      // 3. Tấm giấy chiếu thư hai mặt (Double-sided deformed plane)
+      const paperGeo = new THREE.PlaneGeometry(SCROLL_FULL_W, SCROLL_H, SEG_X, SEG_Y);
+      // Lưu tọa độ X nguyên bản của từng đỉnh để tính toán cuộn tròn chính xác từng khung hình
+      const origX = new Float32Array(paperGeo.attributes.position.count);
+      for (let i = 0; i < paperGeo.attributes.position.count; i++) {
+        origX[i] = paperGeo.attributes.position.getX(i);
+      }
+      paperGeo.userData.origX = origX;
+
+      const frontTex = createScrollFrontTexture();
+      const backTex = createScrollBackTexture();
+
+      // Dùng Shader onBeforeCompile hoặc 2 lớp mesh siêu sát để mặt trước & mặt sau hiển thị texture riêng biệt khi cuộn
+      const frontPaperMat = new THREE.MeshStandardMaterial({
+        map: backTex,
+        roughness: 0.76,
+        metalness: 0.03,
+        side: THREE.FrontSide
+      });
+
+      const backPaperMat = new THREE.MeshStandardMaterial({
+        map: backTex,
+        roughness: 0.82,
+        metalness: 0.04,
+        side: THREE.BackSide
+      });
+
+      paperMesh = new THREE.Group();
+      const frontMesh = new THREE.Mesh(paperGeo, frontPaperMat);
+      frontMesh.castShadow = true;
+      frontMesh.receiveShadow = true;
+
+      const backMesh = new THREE.Mesh(paperGeo, backPaperMat);
+      backMesh.castShadow = true;
+      backMesh.receiveShadow = true;
+
+      paperMesh.add(frontMesh, backMesh);
+      paperMesh.userData.sharedGeo = paperGeo;
+      paperMesh.userData.frontPaperMaterial = frontPaperMat;
+      paperMesh.userData.blankTexture = backTex;
+      scrollRoot.add(paperMesh);
+
+      // 4. Hai trục cuốn trái & phải
+      const leftRes = createScrollRoller(true, brassMat, darkBronzeMat);
+      leftRollerGroup = leftRes.rollerGroup;
+      leftTasselGroup = leftRes.tasselPivot;
+      scrollRoot.add(leftRollerGroup);
+
+      const rightRes = createScrollRoller(false, brassMat, darkBronzeMat);
+      rightRollerGroup = rightRes.rollerGroup;
+      rightTasselGroup = rightRes.tasselPivot;
+      scrollRoot.add(rightRollerGroup);
+
+      // Khởi tạo trạng thái cuộn ban đầu
+      updateScrollGeometry(0.0);
+    }
+
+    /**
+     * Cập nhật hình học cuộn giấy 3D theo tham số mở `openRatio` (0 = cuộn kín ở giữa, 1 = mở phẳng hoàn toàn)
+     * Mô phỏng chính xác cơ chế vật lý: phần giấy chưa mở sẽ quấn thành vòng xoắn ốc quanh lõi trục cuốn trái/phải.
+     */
+    function updateScrollGeometry(openRatio) {
+      const geo = paperMesh.userData.sharedGeo;
+      const pos = geo.attributes.position;
+      const origX = geo.userData.origX;
+
+      // Hiển thị nội dung ngay khi chiếu thư bắt đầu mở ra, thay vì chờ mở hoàn toàn.
+      const { frontPaperMaterial, blankTexture } = paperMesh.userData;
+      const visibleTexture = openRatio > 0.02 ? scrollFrontTexture : blankTexture;
+      if (frontPaperMaterial.map !== visibleTexture) {
+        frontPaperMaterial.map = visibleTexture;
+        frontPaperMaterial.needsUpdate = true;
+      }
+
+      // Khoảng cách từ tâm (0) đến tâm mỗi trục cuốn khi mở ở mức openRatio
+      // Khi openRatio = 0: hai trục nằm sát nhau ở giữa (±0.24)
+      // Khi openRatio = 1: hai trục nằm ở hai biên (±SCROLL_FULL_W / 2)
+      const minHalfSpan = 0.24;
+      const maxHalfSpan = SCROLL_FULL_W / 2;
+      const currentHalfSpan = minHalfSpan + (maxHalfSpan - minHalfSpan) * openRatio;
+
+      // Bán kính cuộn giấy phình to hơn khi chưa mở và thu gọn sát lõi khi đã mở hết
+      const extraRollThickness = (1 - openRatio) * 0.068;
+      const activeRollRadius = ROLLER_BASE_RADIUS + extraRollThickness;
+
+      for (let i = 0; i < pos.count; i++) {
+        const ox = origX[i]; // nằm trong [-maxHalfSpan, +maxHalfSpan]
+        const absX = Math.abs(ox);
+        const sign = ox < 0 ? -1 : 1;
+
+        if (absX <= currentHalfSpan) {
+          // Phần giấy đã trải phẳng giữa hai trục, có độ võng nhẹ tự nhiên của giấy dó
+          const normSpan = currentHalfSpan > 0.001 ? absX / currentHalfSpan : 0;
+          const gentleWaveZ = Math.cos(normSpan * Math.PI * 0.5) * 0.035 * openRatio;
+          pos.setX(i, ox);
+          pos.setZ(i, gentleWaveZ);
+        } else {
+          // Phần giấy còn cuộn quanh trục trái/phải theo đường xoắn ốc Archimedean
+          const wrappedArcLen = absX - currentHalfSpan;
+          // Góc quấn tính bằng radian
+          const theta = wrappedArcLen / activeRollRadius;
+          // Bán kính giảm dần nhẹ theo số vòng quấn vào lõi
+          const spiralR = Math.max(
+            ROLLER_BASE_RADIUS + 0.004,
+            activeRollRadius - (theta / (Math.PI * 2)) * 0.018
+          );
+
+          // Khi theta = 0 (điểm tiếp tuyến rời trục), giấy nằm ở mặt trước trục (z = +spiralR, x = sign * currentHalfSpan)
+          const localX = sign * Math.sin(theta) * spiralR;
+          const localZ = Math.cos(theta) * spiralR;
+
+          pos.setX(i, sign * currentHalfSpan + localX);
+          pos.setZ(i, localZ);
+        }
+      }
+
+      pos.needsUpdate = true;
+      geo.computeVertexNormals();
+
+      // Cập nhật vị trí & góc xoay đồng bộ của hai trục cuốn
+      leftRollerGroup.position.set(-currentHalfSpan, 0, 0);
+      rightRollerGroup.position.set(currentHalfSpan, 0, 0);
+
+      // Số vòng quay của trục khớp chính xác với chiều dài giấy đã xả ra
+      const rolledOutDistance = maxHalfSpan - currentHalfSpan;
+      const rollAngle = rolledOutDistance / ROLLER_BASE_RADIUS;
+      leftRollerGroup.rotation.y = rollAngle;
+      rightRollerGroup.rotation.y = -rollAngle;
+    }
+
+    function initScene() {
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xf3ead8);
+
+      camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(0, 0.05, 6.65);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 0.78;
+      document.body.appendChild(renderer.domElement);
+
+      // OrbitControls mượt mà cho phép người dùng xoay/nghiêng góc nhìn 3D của chiếu thư
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.enablePan = false;
+      controls.minDistance = 4.2;
+      controls.maxDistance = 10.5;
+      controls.minPolarAngle = Math.PI * 0.25;
+      controls.maxPolarAngle = Math.PI * 0.75;
+      controls.minAzimuthAngle = -Math.PI * 0.35;
+      controls.maxAzimuthAngle = Math.PI * 0.35;
+      controls.target.set(0, 0, 0);
+
+      // Hệ thống ánh sáng studio ấm áp làm nổi bật chất giấy dó, đồng chạm khắc & bóng đổ mềm
+      const hemiLight = new THREE.HemisphereLight(0xfffcf2, 0xd8c5a3, 0.58);
+      hemiLight.position.set(0, 8, 2);
+      scene.add(hemiLight);
+
+      const keyLight = new THREE.DirectionalLight(0xfff5e0, 0.82);
+      keyLight.position.set(3.2, 4.8, 6.5);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 2048;
+      keyLight.shadow.mapSize.height = 2048;
+      keyLight.shadow.camera.near = 1;
+      keyLight.shadow.camera.far = 18;
+      const d = 4.6;
+      keyLight.shadow.camera.left = -d;
+      keyLight.shadow.camera.right = d;
+      keyLight.shadow.camera.top = d;
+      keyLight.shadow.camera.bottom = -d;
+      keyLight.shadow.bias = -0.0004;
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0xffe5b8, 0.28);
+      rimLight.position.set(-4.5, -2.5, 4.0);
+      scene.add(rimLight);
+
+      buildImperialScrollScene();
+      window.addEventListener('resize', onWindowResize);
+    }
+
+    function onWindowResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    /**
+     * Chiếu thư tự mở một lần, sau đó giữ nguyên trạng thái mở.
+     */
+    let prevOpenAmount = 0;
+
+    function updateAnimation(elapsed) {
+      const introP = clamp01(elapsed / 1.2);
+      const introScale = 0.72 + 0.28 * easeOutBack(introP);
+      scrollRoot.scale.set(introScale, introScale, introScale);
+
+      const openAmount = easeInOutCubic(clamp01((elapsed - 1.3) / 3.0));
+
+      updateScrollGeometry(openAmount);
+
+      // 3. Chuyển động nổi nhẹ & xoay nghiêng trình diễn 3D tinh tế
+      const floatY = Math.sin(elapsed * 1.4) * 0.025;
+      scrollRoot.position.y = floatY;
+
+      // Khi đang mở ra có góc nghiêng nhẹ 3D để thấy chiều sâu trục cuốn, khi đọc thì hướng chính diện cân đối
+      const unrollTiltY = Math.sin(openAmount * Math.PI) * 0.14;
+      const gentleIdleYaw = Math.sin(elapsed * 0.65) * 0.035 * openAmount;
+      scrollRoot.rotation.y = unrollTiltY + gentleIdleYaw;
+      scrollRoot.rotation.x = Math.cos(elapsed * 0.8) * 0.015;
+
+      // 4. Vật lý đung đưa quán tính cho hai cụm dây tua rua đỏ cam
+      const openVelocity = (openAmount - prevOpenAmount) * 60;
+      prevOpenAmount = openAmount;
+
+      const idleSway = Math.sin(elapsed * 2.1) * 0.035;
+      const inertiaSway = clamp01(Math.abs(openVelocity)) * Math.sign(openVelocity) * 0.24;
+
+      if (leftTasselGroup && rightTasselGroup) {
+        leftTasselGroup.rotation.z = -inertiaSway + idleSway;
+        rightTasselGroup.rotation.z = inertiaSway - idleSway;
+      }
+
+      controls.update();
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsed = clock.getElapsedTime();
+      updateAnimation(elapsed);
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('message', event => {
+      if (event.source !== window.parent || event.data?.type !== 'publisher-content-update') return;
+      const content = event.data.content;
+      if (!content || typeof content.title !== 'string') return;
+
+      if (content.layout === 'publication-page') {
+        if (typeof content.authorLabel !== 'string' || typeof content.authorName !== 'string' ||
+            !Array.isArray(content.roles) ||
+            !content.roles.every(role =>
+              typeof role.label === 'string' && typeof role.name === 'string'
+            ) ||
+            !Array.isArray(content.publicationDetails) ||
+            !content.publicationDetails.every(detail => typeof detail === 'string') ||
+            typeof content.copyright !== 'string') return;
+        publisherContent = {
+          layout: 'publication-page',
+          title: content.title,
+          authorLabel: content.authorLabel,
+          authorName: content.authorName,
+          roles: content.roles.map(role => ({
+            label: role.label,
+            name: role.name,
+            italicLabel: role.italicLabel === true
+          })),
+          publicationDetails: content.publicationDetails,
+          copyright: content.copyright
+        };
+      } else {
+        if (!Array.isArray(content.paragraphs) ||
+            !content.paragraphs.every(paragraph => typeof paragraph === 'string') ||
+            typeof content.signature !== 'string') return;
+        publisherContent = {
+          title: content.title,
+          paragraphs: content.paragraphs,
+          signature: content.signature,
+          boldParagraphIndexes: Array.isArray(content.boldParagraphIndexes)
+            ? content.boldParagraphIndexes.filter(index =>
+              Number.isInteger(index) && index >= 0 && index < content.paragraphs.length
+            )
+            : []
+        };
+      }
+      if (!scrollFrontContext || !scrollFrontCanvas || !scrollFrontTexture) return;
+      drawPublisherCopy(scrollFrontContext, publisherContent, scrollFrontCanvas.width);
+      scrollFrontTexture.needsUpdate = true;
+    });
+
+    window.onload = function () {
+      initScene();
+      animate();
+    };
+  </script>
+</body>
+</html>
